@@ -102,7 +102,7 @@ export function AppHeader({ onOpenSpotlight }: { onOpenSpotlight: () => void }) 
             className="dd-brand-mark"
             draggable={false}
           />
-          <Text className="dd-brand-text">DirDeck</Text>
+          <Text className="dd-brand-text">RoamDir</Text>
         </div>
         <TextInput
           size="xs"

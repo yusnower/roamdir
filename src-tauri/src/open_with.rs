@@ -758,7 +758,7 @@ fn application_icon(path: &Path) -> Option<String> {
 }
 
 /// Read the icon installed with this computer's file manager. The image is
-/// obtained at runtime, so no operating-system artwork is bundled with DirDeck.
+/// obtained at runtime, so no operating-system artwork is bundled with RoamDir.
 pub fn file_manager_icon() -> Option<String> {
     static ICON: OnceLock<Option<String>> = OnceLock::new();
     ICON.get_or_init(load_file_manager_icon).clone()

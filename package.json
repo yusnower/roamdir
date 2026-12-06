@@ -1,11 +1,11 @@
 {
-  "name": "dirdeck",
+  "name": "roamdir",
   "private": true,
   "version": "0.0.3",
   "type": "module",
-  "description": "DirDeck — directory, Git topology, worktree and Git viewer workbench",
+  "description": "RoamDir — directory, Git topology, worktree and Git viewer workbench",
   "license": "MIT",
-  "author": "DirDeck contributors",
+  "author": "RoamDir contributors",
   "keywords": [
     "tauri",
     "git",

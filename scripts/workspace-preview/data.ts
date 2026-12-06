@@ -48,7 +48,7 @@ export function add(path: string, kind: DirEntry['kind'] = 'directory', branch?:
     node.git = {
       kind,
       branch: branch ?? 'main',
-      commonDir: '/workspace/projects/dirdeck/.git',
+      commonDir: '/workspace/projects/roamdir/.git',
       head: '8b4e2137a0ca',
       detached: false,
       worktreeCount: 2,
@@ -65,23 +65,23 @@ export function add(path: string, kind: DirEntry['kind'] = 'directory', branch?:
 }
 add('/workspace');
 add('/workspace/projects');
-add('/workspace/projects/dirdeck', 'repository');
-add('/workspace/projects/dirdeck/.github');
-add('/workspace/projects/dirdeck/docs');
-add('/workspace/projects/dirdeck/docs/ARCHITECTURE.md', 'file');
-add('/workspace/projects/dirdeck/src');
+add('/workspace/projects/roamdir', 'repository');
+add('/workspace/projects/roamdir/.github');
+add('/workspace/projects/roamdir/docs');
+add('/workspace/projects/roamdir/docs/ARCHITECTURE.md', 'file');
+add('/workspace/projects/roamdir/src');
 for (const name of ['app', 'components', 'features', 'lib', 'stores', 'styles', 'themes'])
-  add(`/workspace/projects/dirdeck/src/${name}`);
-add('/workspace/projects/dirdeck/src/app/App.tsx', 'file');
-add('/workspace/projects/dirdeck/src/main.tsx', 'file');
-add('/workspace/projects/dirdeck/src-tauri');
+  add(`/workspace/projects/roamdir/src/${name}`);
+add('/workspace/projects/roamdir/src/app/App.tsx', 'file');
+add('/workspace/projects/roamdir/src/main.tsx', 'file');
+add('/workspace/projects/roamdir/src-tauri');
 for (const name of ['README.md', 'package.json', 'tsconfig.json', 'vite.config.ts'])
-  add(`/workspace/projects/dirdeck/${name}`, 'file');
+  add(`/workspace/projects/roamdir/${name}`, 'file');
 add('/workspace/projects/atlas', 'repository', 'main');
 add('/workspace/projects/notes', 'repository', 'main');
 add('/workspace/worktrees');
-add('/workspace/worktrees/dirdeck-layout', 'worktree', 'feat/workspace-layout');
-add('/workspace/worktrees/dirdeck-terminal', 'worktree', 'fix/terminal-performance');
+add('/workspace/worktrees/roamdir-layout', 'worktree', 'feat/workspace-layout');
+add('/workspace/worktrees/roamdir-terminal', 'worktree', 'fix/terminal-performance');
 add('/workspace/references');
 add('/workspace/references/directory-conventions.md', 'file');
 add('/workspace/references/worktree-workflow.md', 'file');
@@ -100,9 +100,9 @@ for (const node of Object.values(nodes)) {
     head: node.git.head,
     upstream: `origin/${node.git.branch}`,
     detached: false,
-    dirty: node.name === 'dirdeck',
+    dirty: node.name === 'roamdir',
     staged: 0,
-    unstaged: node.name === 'dirdeck' ? 3 : 0,
+    unstaged: node.name === 'roamdir' ? 3 : 0,
     untracked: 0,
     conflicts: 0,
     ahead: 0,
@@ -110,10 +110,10 @@ for (const node of Object.values(nodes)) {
   };
 }
 export const family: RepoFamily = {
-  commonDir: '/workspace/projects/dirdeck/.git',
-  mainWorktreePath: '/workspace/projects/dirdeck',
+  commonDir: '/workspace/projects/roamdir/.git',
+  mainWorktreePath: '/workspace/projects/roamdir',
   bare: false,
-  remoteUrl: 'https://example.com/dirdeck.git',
+  remoteUrl: 'https://example.com/roamdir.git',
   lastScannedAt: Date.now() / 1000,
   worktrees: Object.values(nodes)
     .filter((node) => node.git && !['atlas', 'notes'].includes(node.name))
@@ -143,4 +143,4 @@ export const scan: ScanSummary = {
   scannedAt: Date.now() / 1000,
   watchActive: true,
 };
-export const selectedPath = '/workspace/projects/dirdeck';
+export const selectedPath = '/workspace/projects/roamdir';

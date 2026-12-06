@@ -27,7 +27,7 @@ function drawEntryIcon(context: CanvasRenderingContext2D, source: HTMLElement): 
     context.fillText(icon.textContent, ICON_SIZE / 2, ICON_SIZE / 2, ICON_SIZE);
     return;
   }
-  // DirDeck's built-in Tabler icons use stroked paths in a 24 × 24 viewBox.
+  // RoamDir's built-in Tabler icons use stroked paths in a 24 × 24 viewBox.
   context.scale(ICON_SIZE / 24, ICON_SIZE / 24);
   context.lineCap = 'round';
   context.lineJoin = 'round';

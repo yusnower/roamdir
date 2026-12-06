@@ -1,5 +1,5 @@
 name: 缺陷报告
-description: 报告 DirDeck 中不符合预期的行为
+description: 报告 RoamDir 中不符合预期的行为
 title: "[bug] "
 labels: ["bug", "needs triage"]
 body:
@@ -12,7 +12,7 @@ body:
     id: platform
     attributes:
       label: 运行平台
-      description: 你在哪个平台使用 DirDeck？
+      description: 你在哪个平台使用 RoamDir？
       options:
         - macOS
         - Windows
@@ -24,7 +24,7 @@ body:
   - type: input
     id: version
     attributes:
-      label: DirDeck 版本
+      label: RoamDir 版本
       description: 在设置 → 诊断中查看。
       placeholder: "0.1.0"
     validations:

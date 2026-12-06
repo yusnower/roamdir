@@ -1,7 +1,7 @@
 # Third-party notices — TextMate grammars
 
 These grammars are the ones **Visual Studio Code** ships. They are vendored here
-unchanged, so the syntax highlighting of DirDeck is the highlighting of VS Code
+unchanged, so the syntax highlighting of RoamDir is the highlighting of VS Code
 and not an approximation of it.
 
 Every file carries its own provenance: the `information_for_contributors` field
@@ -59,7 +59,7 @@ license text of each upstream project applies to its grammar file.
 # 第三方声明 —— TextMate 语法文件
 
 这些语法文件是 **Visual Studio Code** 随附的那一套。它们在这里原样内置，
-因此 DirDeck 的语法高亮就是 VS Code 的高亮，而不是对它的近似实现。
+因此 RoamDir 的语法高亮就是 VS Code 的高亮，而不是对它的近似实现。
 
 每个文件都自带出处信息：`information_for_contributors` 字段写明它是从哪个
 上游项目转换而来，`version` 字段锁定到具体的 commit。下面的表格就是从这两

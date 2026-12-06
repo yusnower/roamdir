@@ -1,6 +1,6 @@
-# 为 DirDeck 贡献
+# 为 RoamDir 贡献
 
-欢迎为 DirDeck 贡献。小而聚焦的 pull request 更容易审查。
+欢迎为 RoamDir 贡献。小而聚焦的 pull request 更容易审查。
 
 ## 环境要求
 
@@ -42,16 +42,16 @@ pnpm app:build
 Tauri 构建会先执行前端构建。macOS 可使用 `pnpm app:build --bundles app` 仅生成应用包，
 避免 DMG 打包时的 Finder 自动化权限问题。
 
-应用包位于 `src-tauri/target/release/bundle/macos/DirDeck.app`。可将它拖入“应用程序”，
+应用包位于 `src-tauri/target/release/bundle/macos/RoamDir.app`。可将它拖入“应用程序”，
 或执行：
 
 ```bash
-ditto src-tauri/target/release/bundle/macos/DirDeck.app /Applications/DirDeck.app
-open /Applications/DirDeck.app
+ditto src-tauri/target/release/bundle/macos/RoamDir.app /Applications/RoamDir.app
+open /Applications/RoamDir.app
 ```
 
 在更新前退出旧版本。开发时可预设根目录：
-`DIRDECK_STARTUP_ROOT=/path/to/project pnpm tauri dev`。
+`ROAMDIR_STARTUP_ROOT=/path/to/project pnpm tauri dev`。
 构建后的可执行文件也支持 `--root /path/to/project`。
 
 首次安装和编译需要 npm 与 crates.io 网络访问；之后可使用已缓存的依赖。
@@ -102,7 +102,7 @@ worktree、已锁定 / detached / 可清理的工作树、一个 bare 仓库、�
 bash scripts/create-fixtures.sh /tmp/dirdeck-fixtures
 ```
 
-然后把 `/tmp/dirdeck-fixtures` 添加为 DirDeck 中的一个根目录。
+然后把 `/tmp/dirdeck-fixtures` 添加为 RoamDir 中的一个根目录。
 
 ## 界面翻译
 
@@ -247,7 +247,7 @@ pnpm app:build --bundles app
 ```
 
 **Git 提示版本太旧。**
-DirDeck 需要 Git 2.30+（推荐 2.40+）。fixture 脚本需要 2.38.1 或更新版本，因为它使用了 `protocol.file.allow=always`。
+RoamDir 需要 Git 2.30+（推荐 2.40+）。fixture 脚本需要 2.38.1 或更新版本，因为它使用了 `protocol.file.allow=always`。
 
 **Windows 上出现 `link.exe not found` 或 MSVC 报错。**
 安装带 "Desktop development with C++" 工作负载的 Visual Studio Build Tools，并把 Rust 宿主工具链设置为 `x86_64-pc-windows-msvc`：
@@ -290,5 +290,5 @@ sudo apt install libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev
 
 ## 许可证
 
-DirDeck 以 [MIT 许可证](../LICENSE) 发布。你参与贡献即表示你同意你的贡献同样
+RoamDir 以 [MIT 许可证](../LICENSE) 发布。你参与贡献即表示你同意你的贡献同样
 以这些条款授权。

@@ -1,5 +1,5 @@
 name: 功能建议
-description: 为 DirDeck 提出新的功能建议
+description: 为 RoamDir 提出新的功能建议
 title: "[feat] "
 labels: ["enhancement", "needs triage"]
 body:
@@ -20,7 +20,7 @@ body:
     id: proposal
     attributes:
       label: 功能建议
-      description: 希望 DirDeck 如何解决这个问题？
+      description: 希望 RoamDir 如何解决这个问题？
     validations:
       required: true
 

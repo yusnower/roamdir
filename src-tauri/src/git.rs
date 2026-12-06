@@ -16,7 +16,7 @@ use std::sync::Mutex;
 /// parser ([`parse`]); both views derive their numbers from
 /// [`PorcelainStatus`].
 pub mod porcelain {
-    /// The one and only `git status` invocation used by DirDeck.
+    /// The one and only `git status` invocation used by RoamDir.
     ///
     /// * `--porcelain=v2` – stable, machine readable output.
     /// * `--branch` – adds the branch, upstream and ahead/beehind headers.

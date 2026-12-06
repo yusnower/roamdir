@@ -114,11 +114,11 @@ jobs:
           trap 'rmdir "$mount_point"' EXIT
           hdiutil attach "$dmg" -readonly -nobrowse -mountpoint "$mount_point"
           trap 'hdiutil detach "$mount_point" && rmdir "$mount_point"' EXIT
-          app="$mount_point/DirDeck.app"
+          app="$mount_point/RoamDir.app"
           codesign --verify --deep --strict --all-architectures "$app"
           architectures=$(lipo -archs "$app/Contents/MacOS/dirdeck")
           if [[ "$architectures" != arm64 ]]; then
-            echo "::error::Expected an arm64 DirDeck.app, got $architectures."
+            echo "::error::Expected an arm64 RoamDir.app, got $architectures."
             exit 1
           fi
           if [[ "$GITHUB_EVENT_NAME" == push ]]; then
@@ -203,7 +203,7 @@ jobs:
             fi
           else
             gh release create "$TAG" --verify-tag --draft --prerelease \
-              --title "DirDeck $TAG" --generate-notes \
+              --title "RoamDir $TAG" --generate-notes \
               --notes 'The macOS ARM64 DMG for Apple silicon is Developer ID-signed and notarized. The Windows x64 installer is unsigned. Linux x64 builds are available as AppImage and .deb.'
           fi
 

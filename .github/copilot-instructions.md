@@ -1,4 +1,4 @@
-# Reviewing DirDeck
+# Reviewing RoamDir
 
 Prioritize security issues in the Tauri desktop app and its release workflow.
 

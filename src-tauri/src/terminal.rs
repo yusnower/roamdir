@@ -711,7 +711,7 @@ pub fn open_session(
     command.cwd(&directory);
     command.env("TERM", "xterm-256color");
     command.env("COLORTERM", "truecolor");
-    command.env("TERM_PROGRAM", "DirDeck");
+    command.env("TERM_PROGRAM", "RoamDir");
     command.env("TERM_PROGRAM_VERSION", env!("CARGO_PKG_VERSION"));
     // A GUI-launched process may have no locale at all. A UTF-8 locale keeps
     // prompts and `ls` output sensible without overriding a locale the user

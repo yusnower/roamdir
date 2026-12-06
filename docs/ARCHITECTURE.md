@@ -1,10 +1,10 @@
 # 架构
 
-本文描述 DirDeck 的前后端架构与内部实现。产品功能请参阅[中文项目说明](README.md)。
+本文描述 RoamDir 的前后端架构与内部实现。产品功能请参阅[中文项目说明](README.md)。
 
 ## 进程模型
 
-DirDeck 是单个 Tauri 进程。Rust 侧掌管文件系统、Git 和 SQLite；webview 侧掌管渲染
+RoamDir 是单个 Tauri 进程。Rust 侧掌管文件系统、Git 和 SQLite；webview 侧掌管渲染
 和交互。两者只通过带类型的 IPC 边界通信，别无他途。
 
 ```text

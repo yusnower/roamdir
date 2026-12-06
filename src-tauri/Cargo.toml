@@ -1,8 +1,8 @@
 [package]
 name = "dirdeck"
 version = "0.0.3"
-description = "DirDeck — directory, Git topology, worktree and Git viewer workbench"
-authors = ["DirDeck contributors"]
+description = "RoamDir — directory, Git topology, worktree and Git viewer workbench"
+authors = ["RoamDir contributors"]
 license = "MIT"
 keywords = ["git", "worktree", "tauri", "desktop", "directory-browser"]
 categories = ["command-line-utilities", "development-tools"]

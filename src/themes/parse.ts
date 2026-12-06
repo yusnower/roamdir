@@ -231,7 +231,7 @@ function buildTerminal(colors: Record<string, string>): TerminalTokens {
  * The colours of the window chrome.
  *
  * VS Code names its surfaces after the parts of its workbench; the mapping
- * below puts them on the parts of DirDeck.
+ * below puts them on the parts of RoamDir.
  */
 function buildPalette(colors: Record<string, string>): UiPalette {
   const body = solid(pick(colors, ['editor.background'], '#ffffff'), '#ffffff');

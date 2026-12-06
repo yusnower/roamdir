@@ -1,5 +1,5 @@
 /**
- * Path semantics for DirDeck.
+ * Path semantics for RoamDir.
  *
  * The app runs on macOS, Windows and Linux, so every path arrives with the
  * separator of its platform. All containment checks therefore live here,

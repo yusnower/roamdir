@@ -1,11 +1,11 @@
 # 术语表
 
-DirDeck 在界面、文档和代码中使用的术语。
+RoamDir 在界面、文档和代码中使用的术语。
 
 ## 仓库拓扑
 
 **目录**
-一个普通的文件夹。在 DirDeck 中，目录是主要入口——而不是仓库。
+一个普通的文件夹。在 RoamDir 中，目录是主要入口——而不是仓库。
 
 **仓库**
 带 `.git` 目录的工作树，或者一个指向 Git 目录的 `.git` 文件。仓库可以是它所属 family 的主工作树，也可以是 linked worktree。
@@ -14,7 +14,7 @@ DirDeck 在界面、文档和代码中使用的术语。
 仓库的主要检出——也就是拥有 `.git` 目录的那一个。它可以位于已注册根目录之外。
 
 **linked worktree**
-同一个仓库的额外检出，使用 `git worktree add` 创建。它与主工作树共享对象数据库和 refs，但拥有自己的工作目录和索引。DirDeck 通过公共 Git 目录中的 `.git/worktrees/` 目录识别 linked worktree。
+同一个仓库的额外检出，使用 `git worktree add` 创建。它与主工作树共享对象数据库和 refs，但拥有自己的工作目录和索引。RoamDir 通过公共 Git 目录中的 `.git/worktrees/` 目录识别 linked worktree。
 
 **仓库族（family）**
 共享同一个公共 Git 目录的一组工作树。一个 family 可以包含一个主工作树和任意数量的 linked worktree，包括路径位于已注册根目录之外的工作树。
@@ -26,10 +26,10 @@ DirDeck 在界面、文档和代码中使用的术语。
 嵌入在另一个仓库工作树中的仓库，它自己的 Git 目录位于 `.git/modules/` 之下。
 
 **bare 仓库**
-没有工作树的仓库——只有一个 `HEAD`、一个 `objects/` 目录和 `refs/`，并且设置了 `core.bare`。DirDeck 可以基于它创建 linked worktree。
+没有工作树的仓库——只有一个 `HEAD`、一个 `objects/` 目录和 `refs/`，并且设置了 `core.bare`。RoamDir 可以基于它创建 linked worktree。
 
 **损坏的 Git 链接**
-目标不存在或无法解析的 `.git` 文件。DirDeck 会把它们作为问题报告出来，而不是隐藏起来。
+目标不存在或无法解析的 `.git` 文件。RoamDir 会把它们作为问题报告出来，而不是隐藏起来。
 
 **可清理**
 管理元数据仍然存在于 `.git/worktrees/` 中、但工作目录已经被删除的 linked worktree。Git 可以用 `git worktree prune` 把它清理掉。
@@ -40,7 +40,7 @@ DirDeck 在界面、文档和代码中使用的术语。
 ## 操作
 
 **工作树预检**
-DirDeck 在移除一个工作树之前执行的检查：查找未提交的改动、已暂存的改动、未跟踪文件、冲突和 submodule 改动，并把它们报告为阻碍项或警告。
+RoamDir 在移除一个工作树之前执行的检查：查找未提交的改动、已暂存的改动、未跟踪文件、冲突和 submodule 改动，并把它们报告为阻碍项或警告。
 
 **强制删除**
 永久移除某个路径。它会绕过系统废纸篓和 Git 预检，并且需要第二次明确的确认。
@@ -60,7 +60,7 @@ DirDeck 在移除一个工作树之前执行的检查：查找未提交的改动
 ## 界面
 
 **当前根目录**
-DirDeck 当前显示的那个已注册根目录。
+RoamDir 当前显示的那个已注册根目录。
 
 **扫描深度**
 拓扑扫描在根目录之下会下降多少层目录。默认值 1 能让启动保持快速；更深的目录按需加载。

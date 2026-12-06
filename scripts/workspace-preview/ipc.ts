@@ -52,7 +52,7 @@ export const ipc: typeof nativeIpc = {
       {
         hash: '8b4e2137a0ca',
         shortHash: '8b4e213',
-        author: 'DirDeck',
+        author: 'RoamDir',
         email: 'dev@example.com',
         timestamp: Date.now() / 1000 - 3600,
         subject: 'Refine workspace layout and terminal lifecycle',
@@ -76,7 +76,7 @@ export const ipc: typeof nativeIpc = {
       shortHash: '8b4e213',
       parents: [],
       refs: [{ name: 'main', kind: 'head' }],
-      author: 'DirDeck',
+      author: 'RoamDir',
       email: 'dev@example.com',
       timestamp: Date.now() / 1000 - 3600,
       subject: 'Refine workspace layout and terminal lifecycle',
@@ -88,7 +88,7 @@ export const ipc: typeof nativeIpc = {
       shortHash: hash.slice(0, 7),
       parents: [],
       refs: [],
-      author: 'DirDeck',
+      author: 'RoamDir',
       email: 'dev@example.com',
       timestamp: Date.now() / 1000 - 3600,
       subject: 'Refine workspace layout and terminal lifecycle',
@@ -122,7 +122,7 @@ export const ipc: typeof nativeIpc = {
     }) as Awaited<ReturnType<typeof nativeIpc.readFilePreview>>,
   openTerminal: async (id, cwd) => {
     sessions.set(id, { cwd, input: '' });
-    output(id, '\x1b[90mDirDeck UI preview · commands are not executed.\x1b[0m\r\n\r\n');
+    output(id, '\x1b[90mRoamDir UI preview · commands are not executed.\x1b[0m\r\n\r\n');
     output(id, `\x1b[36m${cwd}\x1b[0m \x1b[90m(main)\x1b[0m\r\n\x1b[32m❯\x1b[0m `);
   },
   writeTerminal: async (id, data) => {

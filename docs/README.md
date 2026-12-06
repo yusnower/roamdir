@@ -1,18 +1,20 @@
-# DirDeck
+# RoamDir
+
+原名 DirDeck。应用保留原有应用标识与本地设置。
 
 > [English](../README.md) | **简体中文**
 
-DirDeck 是一款本地桌面工作台，用于浏览文件、查看 Git 仓库和管理工作树。在同一个窗口中打开目录、查看项目与文件、审阅 Git 变更，并调用自己熟悉的开发工具。
+RoamDir 是一款本地桌面工作台，用于浏览文件、查看 Git 仓库和管理工作树。在同一个窗口中打开目录、查看项目与文件、审阅 Git 变更，并调用自己熟悉的开发工具。
 
-## 为什么开发 DirDeck？
+## 为什么开发 RoamDir？
 
 随着 AI Coding 工具进入日常开发流程，一个人能够同时推进更多项目和 Git 工作树（worktree）。我们把更多时间用在推进任务、验证结果和审阅变更上，只有需要检查具体实现或定位某个文件时，才会回到代码本身。这时，快速找到对应的项目或工作树就显得尤为重要。
 
 系统自带的文件管理器很难在分散于多个目录的项目和工作树之间快速切换。常见的 IDE 和代码编辑器通常会为打开的工程建立索引，为了偶尔查看文件而同时打开多个工程，会带来额外的内存开销。
 
-我开发 DirDeck 的出发点，是希望为这种工作方式提供一个轻量的本地工作台，尽量降低内存等资源占用。通过熟悉的左侧目录树集中浏览多个根目录，目录按需加载，文件可以直接预览，也可以使用自己习惯的应用打开。需要编辑代码时，再通过常用的 IDE 或编辑器打开相应项目。
+我开发 RoamDir 的出发点，是希望为这种工作方式提供一个轻量的本地工作台，尽量降低内存等资源占用。通过熟悉的左侧目录树集中浏览多个根目录，目录按需加载，文件可以直接预览，也可以使用自己习惯的应用打开。需要编辑代码时，再通过常用的 IDE 或编辑器打开相应项目。
 
-![DirDeck 工作台](screenshot-detail.png)
+![RoamDir 工作台](screenshot-detail.png)
 
 ## 功能
 
@@ -69,7 +71,9 @@ DirDeck 是一款本地桌面工作台，用于浏览文件、查看 Git 仓库�
 
 ## 快速开始
 
-DirDeck 支持从源码构建。请先按照[构建指南](CONTRIBUTING.md)安装 Node.js、pnpm、Rust、Git 及对应平台的系统依赖。
+可从 [GitHub Releases](https://github.com/yusnower/roamdir/releases) 下载早期测试版。0.0.3 在更名前发布，安装包仍使用 DirDeck 名称。
+
+RoamDir 支持从源码构建。请先按照[构建指南](CONTRIBUTING.md)安装 Node.js、pnpm、Rust、Git 及对应平台的系统依赖。
 
 在项目根目录执行：
 
@@ -79,9 +83,9 @@ pnpm app:build
 ```
 
 macOS 可使用 `pnpm app:build --bundles app` 仅构建应用包。打包脚本会重映射产物中的 Rust 源文件路径。
-打开 `src-tauri/target/release/bundle/macos/DirDeck.app`，也可以将其移入“应用程序”。
+打开 `src-tauri/target/release/bundle/macos/RoamDir.app`，也可以将其移入“应用程序”。
 
-启动 DirDeck 后：
+启动 RoamDir 后：
 
 1. 点击**添加根目录**，选择需要浏览的目录。
 2. 展开文件夹，或选中 Git 仓库查看详情。
@@ -108,7 +112,7 @@ Git 操作需要 Git 2.30 或更高版本（推荐 2.40+）。各平台的依赖
 
 ## 本地数据
 
-DirDeck 在本地运行，无需应用服务器，无遥测或统计分析。文件预览在本机处理，根目录、偏好设置和操作历史均保存在本机。Git 网络操作使用配置的 Git 可执行文件及其凭据助手。
+RoamDir 在本地运行，无需应用服务器，无遥测或统计分析。文件预览在本机处理，根目录、偏好设置和操作历史均保存在本机。Git 网络操作使用配置的 Git 可执行文件及其凭据助手。
 
 可通过 **设置 → 诊断** 查看应用数据目录。
 
@@ -120,6 +124,6 @@ DirDeck 在本地运行，无需应用服务器，无遥测或统计分析。文
 
 ## 许可证
 
-DirDeck 采用 [MIT 许可证](../LICENSE)。
+RoamDir 采用 [MIT 许可证](../LICENSE)。
 
 内置第三方资源的许可及来源见 [TextMate 语法文件](../public/grammars/NOTICE.md)、[配色主题](../src-tauri/themes/NOTICE.md)及[文件图标](../src-tauri/resources/NOTICE.md)的声明文件。

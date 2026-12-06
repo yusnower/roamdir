@@ -173,9 +173,9 @@ fn set_tray_labels(app: tauri::AppHandle, show: String, quit: String) -> Result<
 }
 
 fn setup_tray(app: &tauri::AppHandle) -> tauri::Result<()> {
-    let show = MenuItem::with_id(app, "tray_show", "Show DirDeck", true, None::<&str>)?;
+    let show = MenuItem::with_id(app, "tray_show", "Show RoamDir", true, None::<&str>)?;
     let separator = PredefinedMenuItem::separator(app)?;
-    let quit = MenuItem::with_id(app, "tray_quit", "Quit DirDeck", true, None::<&str>)?;
+    let quit = MenuItem::with_id(app, "tray_quit", "Quit RoamDir", true, None::<&str>)?;
     let menu = Menu::with_items(app, &[&show, &separator, &quit])?;
 
     #[cfg(target_os = "macos")]
@@ -196,7 +196,7 @@ fn setup_tray(app: &tauri::AppHandle) -> tauri::Result<()> {
     let builder = TrayIconBuilder::new().icon(icon);
 
     builder
-        .tooltip("DirDeck")
+        .tooltip("RoamDir")
         .menu(&menu)
         // A left click brings the window back; the menu stays on the right
         // click. macOS can push the menu bar item out of view, so the Dock
@@ -226,7 +226,11 @@ fn setup_tray(app: &tauri::AppHandle) -> tauri::Result<()> {
 
 /// Launch the app, optionally registering and focusing a root directory.
 pub fn run_with_root(startup_root: Option<String>) {
-    let startup_root = startup_root.or_else(|| std::env::var("DIRDECK_STARTUP_ROOT").ok());
+    let startup_root = startup_root.or_else(|| {
+        std::env::var("ROAMDIR_STARTUP_ROOT")
+            .or_else(|_| std::env::var("DIRDECK_STARTUP_ROOT"))
+            .ok()
+    });
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
             show_main_window(app);
@@ -400,7 +404,7 @@ pub fn run_with_root(startup_root: Option<String>) {
             commands::terminal_diagnostics_clear,
         ])
         .build(tauri::generate_context!())
-        .expect("error while building DirDeck")
+        .expect("error while building RoamDir")
         .run(|app, event| match event {
             #[cfg(target_os = "macos")]
             tauri::RunEvent::Reopen {

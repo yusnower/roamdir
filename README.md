@@ -1,18 +1,20 @@
-# DirDeck
+# RoamDir
+
+Formerly DirDeck. The app retains its existing application identity and local settings.
 
 > **English** | [简体中文](docs/README.md)
 
-DirDeck is a local desktop workspace for browsing files, exploring Git repositories and managing worktrees. Open a directory, inspect projects and files, review Git changes, and use your preferred development tools from one window.
+RoamDir is a local desktop workspace for browsing files, exploring Git repositories and managing worktrees. Open a directory, inspect projects and files, review Git changes, and use your preferred development tools from one window.
 
-## Why DirDeck?
+## Why RoamDir?
 
 As AI coding tools become part of everyday development, a single developer can work on more projects and worktrees at the same time. We spend more time moving tasks forward, verifying results and reviewing changes, returning to the code when we need to inspect an implementation or locate a particular file. Quickly finding the right project or worktree becomes especially important.
 
 Native file managers make it cumbersome to switch between projects and worktrees spread across multiple directories. IDEs and many code editors typically index the projects they open, which adds memory overhead when multiple projects are kept open for occasional inspection.
 
-I built DirDeck to provide a lightweight local workspace for this workflow, with low resource usage as a design goal. A familiar left-hand directory tree brings multiple roots together, loads directories on demand, and lets you preview files or open them with your preferred applications. When you need to edit code, you can open the relevant project in your usual IDE or editor.
+I built RoamDir to provide a lightweight local workspace for this workflow, with low resource usage as a design goal. A familiar left-hand directory tree brings multiple roots together, loads directories on demand, and lets you preview files or open them with your preferred applications. When you need to edit code, you can open the relevant project in your usual IDE or editor.
 
-![DirDeck workspace](docs/screenshot-detail.png)
+![RoamDir workspace](docs/screenshot-detail.png)
 
 ## Features
 
@@ -53,7 +55,7 @@ I built DirDeck to provide a lightweight local workspace for this workflow, with
 
 ### Appearance and preferences
 
-- Switch languages under **Settings → Appearance → Language**: English, Simplified Chinese, Traditional Chinese, Japanese, German, French, Spanish, Korean, or Brazilian Portuguese. DirDeck starts in your preferred supported system language and remembers your selection.
+- Switch languages under **Settings → Appearance → Language**: English, Simplified Chinese, Traditional Chinese, Japanese, German, French, Spanish, Korean, or Brazilian Portuguese. RoamDir starts in your preferred supported system language and remembers your selection.
 - Choose independent interface, code and file icon themes. Import compatible VS Code themes and icon themes.
 - Customize fonts, text sizes, tree density, scan depth, ignored folders and the Git executable.
 
@@ -69,7 +71,9 @@ See the [full screenshot gallery](docs/INDEX.md#截图).
 
 ## Getting started
 
-DirDeck can be built from source. Install Node.js, pnpm, Rust, Git and the system dependencies for your platform as described in the [build guide (Chinese)](docs/CONTRIBUTING.md).
+Download an early test build from [GitHub Releases](https://github.com/yusnower/roamdir/releases). Version 0.0.3 was published before the rename, so its installers still use the DirDeck name.
+
+RoamDir can be built from source. Install Node.js, pnpm, Rust, Git and the system dependencies for your platform as described in the [build guide (Chinese)](docs/CONTRIBUTING.md).
 
 From the repository root, run:
 
@@ -79,9 +83,9 @@ pnpm app:build
 ```
 
 On macOS, `pnpm app:build --bundles app` builds just the application bundle. The build script remaps Rust source paths in release artifacts.
-Open `src-tauri/target/release/bundle/macos/DirDeck.app` or move it into Applications.
+Open `src-tauri/target/release/bundle/macos/RoamDir.app` or move it into Applications.
 
-After launching DirDeck:
+After launching RoamDir:
 
 1. Select **Add root** and choose the directory you want to browse.
 2. Expand folders or select a repository to view its details.
@@ -108,7 +112,7 @@ Git 2.30 or newer is required for Git operations (2.40+ recommended). See the [b
 
 ## Local data
 
-DirDeck runs locally without an application server, telemetry or analytics. File previews are processed on the device, and registered roots, preferences and operation history are stored locally. Git network operations use the configured Git executable and its credential helper.
+RoamDir runs locally without an application server, telemetry or analytics. File previews are processed on the device, and registered roots, preferences and operation history are stored locally. Git network operations use the configured Git executable and its credential helper.
 
 The application data directory is shown in **Settings → Diagnostics**.
 
@@ -120,6 +124,6 @@ The application data directory is shown in **Settings → Diagnostics**.
 
 ## License
 
-DirDeck is released under the [MIT License](LICENSE).
+RoamDir is released under the [MIT License](LICENSE).
 
 Bundled third-party resources are documented in the notices for [TextMate grammars](public/grammars/NOTICE.md), [colour themes](src-tauri/themes/NOTICE.md) and [file icons](src-tauri/resources/NOTICE.md).

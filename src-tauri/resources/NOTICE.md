@@ -1,12 +1,12 @@
 # Third-party notices — bundled resources
 
 This directory holds the resources that the application ships with. They are
-not part of the DirDeck source code and carry the license of their own
+not part of the RoamDir source code and carry the license of their own
 projects.
 
 ## `material/`
 
-The **Material Icon Theme** for Visual Studio Code — the icon theme DirDeck
+The **Material Icon Theme** for Visual Studio Code — the icon theme RoamDir
 ships with and uses by default. It maps a file name, a file extension and a
 folder name to an icon.
 
@@ -36,11 +36,11 @@ of the Material Icon Theme and keep the `LICENSE` file that comes with it.
 
 # 第三方声明 —— 内置资源
 
-本目录存放应用随包分发的资源。它们不属于 DirDeck 源码，版权归各自的项目。
+本目录存放应用随包分发的资源。它们不属于 RoamDir 源码，版权归各自的项目。
 
 ## `material/`
 
-面向 Visual Studio Code 的 **Material Icon Theme** —— DirDeck 随包分发并默认
+面向 Visual Studio Code 的 **Material Icon Theme** —— RoamDir 随包分发并默认
 使用的图标主题。它把文件名、文件扩展名和文件夹名映射到图标。
 
 - 上游：<https://github.com/material-extensions/vscode-material-icon-theme>

@@ -333,7 +333,7 @@ export function WorktreeSection({ family }: { family: RepoFamily }) {
   const lock = (worktree: WorktreeInfo) =>
     operation.mutate({
       kind: 'lock_worktree',
-      payload: { path: worktree.path, reason: 'Locked from DirDeck' },
+      payload: { path: worktree.path, reason: 'Locked from RoamDir' },
     });
   const unlock = (worktree: WorktreeInfo) =>
     operation.mutate({ kind: 'unlock_worktree', payload: { path: worktree.path } });

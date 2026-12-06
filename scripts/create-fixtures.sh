@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Create a read-only DirDeck fixture workspace covering the Git topology matrix.
+# Create a read-only RoamDir fixture workspace covering the Git topology matrix.
 #
 # Usage: bash scripts/create-fixtures.sh /tmp/dirdeck-fixtures
 #
@@ -59,7 +59,7 @@ mkdir -p "$BASE"/{code,worktrees,remotes,deep/one/two,broken,bare,libs,nested}
 init_repo() {
   mkdir -p "$1"
   git -C "$1" init -b main >/dev/null
-  git -C "$1" config user.name "DirDeck Fixture"
+  git -C "$1" config user.name "RoamDir Fixture"
   git -C "$1" config user.email "fixture@example.com"
 }
 
@@ -107,7 +107,7 @@ commit_all "$BASE/code/backend" "Local commit ahead of upstream"
 git clone -q "$BASE/remotes/backend.git" "$OTHER_CLONE"
 (
   cd "$OTHER_CLONE"
-  git config user.name "DirDeck Fixture"
+  git config user.name "RoamDir Fixture"
   git config user.email "fixture@example.com"
   git -c protocol.file.allow=always submodule update --init >/dev/null 2>&1 || true
   printf 'remote\n' > remote.txt
@@ -165,5 +165,5 @@ echo ">>> Fixture ready: $BASE"
 echo
 git -C "$BASE/code/backend" worktree list --porcelain
 echo
-echo "Add this root in DirDeck:"
+echo "Add this root in RoamDir:"
 echo "  $BASE"

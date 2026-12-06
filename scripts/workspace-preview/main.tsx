@@ -1,10 +1,12 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from '@/app/App';
-import { I18nProvider } from '@/lib/i18n';
+import { I18nProvider, isLocale, LOCALE_STORAGE_KEY } from '@/lib/i18n';
 import { useAppStore } from '@/stores/app-store';
 import { children, nodes, prefs, root, scan, selectedPath, statuses, stressEntries } from './data';
 import '@/styles/global.css';
+const locale = new URLSearchParams(window.location.search).get('locale');
+if (isLocale(locale)) localStorage.setItem(LOCALE_STORAGE_KEY, locale!);
 useAppStore.setState({
   view: 'directory',
   terminalOpen: new URLSearchParams(window.location.search).has('terminal'),

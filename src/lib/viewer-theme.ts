@@ -1,7 +1,7 @@
 /**
  * The viewer scopes.
  *
- * DirDeck draws two kinds of surfaces, and each one picks its palette by what
+ * RoamDir draws two kinds of surfaces, and each one picks its palette by what
  * it shows:
  *
  * - `code` — the source view, the diff viewer and the terminal. They take

@@ -202,7 +202,7 @@ pub async fn file_drag_viewport_origin(webview: tauri::Webview) -> AppResult<[f6
         .ok_or_else(|| AppError::new("drag_failed", "Drag window is unavailable"))
 }
 
-/// Start a real OS file drag. The raw drag crate is called behind DirDeck's
+/// Start a real OS file drag. The raw drag crate is called behind RoamDir's
 /// path scope check, so the webview cannot drag arbitrary filesystem paths.
 #[tauri::command]
 pub async fn start_file_drag(
