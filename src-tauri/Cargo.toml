@@ -1,6 +1,6 @@
 [package]
 name = "dirdeck"
-version = "0.0.3"
+version = "0.0.4"
 description = "RoamDir — directory, Git topology, worktree and Git viewer workbench"
 authors = ["RoamDir contributors"]
 license = "MIT"
