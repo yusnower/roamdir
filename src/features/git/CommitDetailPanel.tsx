@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import {
   ActionIcon,
   Alert,
@@ -43,7 +43,11 @@ export function CommitDetailPanel({
   onClose: () => void;
 }) {
   const { locale, t } = useI18n();
-  const [selectedFile, setSelectedFile] = useState<string | null>(null);
+  const [selection, setSelection] = useState<{
+    hash: string | null;
+    repo: string;
+    file: string;
+  } | null>(null);
 
   const detailQuery = useQuery({
     queryKey: ['gitCommit', repo, hash],
@@ -55,15 +59,16 @@ export function CommitDetailPanel({
 
   const detail = detailQuery.data;
 
-  useEffect(() => {
-    setSelectedFile(null);
-  }, [hash]);
-
-  useEffect(() => {
-    if (!detail || selectedFile) return;
-    const first = detail.files[0];
-    if (first) setSelectedFile(first.path);
-  }, [detail, selectedFile]);
+  // A different commit starts with its first file; explicit selections are
+  // scoped to the repository and commit rather than reset in an effect.
+  const selectedFile =
+    selection?.hash === hash && selection.repo === repo
+      ? selection.file
+      : (detail?.files[0]?.path ?? null);
+  const setSelectedFile = (file: string) => setSelection({ hash, repo, file });
+  if (selection && (selection.hash !== hash || selection.repo !== repo)) {
+    setSelection(null);
+  }
 
   const diffQuery = useQuery({
     queryKey: ['gitDiff', repo, 'commit', hash, selectedFile],

@@ -642,6 +642,8 @@
   "settingsPage.ignoredGlobsDesc": "Un glob par ligne, correspondant aux noms de dossiers ou aux chemins.",
   "settingsPage.ignoredNames": "Noms de dossiers à ignorer",
   "settingsPage.ignoredNamesDesc": "Un par ligne. Ces dossiers ne sont jamais analysés.",
+  "settingsPage.ignoredSystemNames": "Éléments système ignorés",
+  "settingsPage.ignoredSystemNamesDesc": "Noms de fichiers ou de dossiers, un par ligne. Utilisez * ou ? comme caractères génériques. Supprimez une valeur par défaut pour réafficher les éléments correspondants.",
   "settingsPage.interfaceFont": "Police de l’interface",
   "settingsPage.interfaceFontDesc": "La police de l'interface et de l'arbre. Sans polices, comme une barre latérale d'édition.",
   "settingsPage.interfaceSize": "Taille du texte de l’interface",

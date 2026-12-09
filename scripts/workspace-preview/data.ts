@@ -22,6 +22,7 @@ export const prefs: Preferences = {
   density: 'compact',
   ignoreNames: [],
   ignoreGlobs: [],
+  ignoreSystemNames: [],
   watchEnabled: true,
   refreshIntervalSec: 60,
   showHidden: true,

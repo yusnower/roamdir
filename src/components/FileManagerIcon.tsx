@@ -27,19 +27,18 @@ export function FileManagerIcon({
     if (!matchesHost || typeof window === 'undefined' || !('__TAURI_INTERNALS__' in window)) {
       return;
     }
-    if (resolvedNativeIcon !== undefined) {
-      setNativeIcon(resolvedNativeIcon);
-      return;
-    }
     let active = true;
-    nativeIconPromise ??= ipc
-      .fileManagerIcon()
-      .catch(() => null)
-      .then((icon) => {
-        resolvedNativeIcon = icon;
-        return icon;
-      });
-    void nativeIconPromise.then((icon) => {
+    const promise =
+      resolvedNativeIcon !== undefined
+        ? Promise.resolve(resolvedNativeIcon)
+        : (nativeIconPromise ??= ipc
+            .fileManagerIcon()
+            .catch(() => null)
+            .then((icon) => {
+              resolvedNativeIcon = icon;
+              return icon;
+            }));
+    void promise.then((icon) => {
       if (active) setNativeIcon(icon);
     });
     return () => {

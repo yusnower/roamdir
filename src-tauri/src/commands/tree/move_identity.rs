@@ -81,12 +81,11 @@ fn entry_identity(path: &Path) -> io::Result<String> {
     Ok(format!("{}:{id}:{birth}", info.VolumeSerialNumber))
 }
 
-#[cfg(test)]
+#[cfg(all(test, unix))]
 mod tests {
     use super::*;
     use std::fs;
 
-    #[cfg(unix)]
     #[test]
     fn identifies_the_link_even_after_its_target_is_removed() {
         use std::os::unix::fs::symlink;

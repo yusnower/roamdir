@@ -1,6 +1,6 @@
 [package]
 name = "dirdeck"
-version = "0.0.4"
+version = "0.0.5"
 description = "RoamDir — directory, Git topology, worktree and Git viewer workbench"
 authors = ["RoamDir contributors"]
 license = "MIT"
@@ -52,6 +52,7 @@ objc2-foundation = { version = "0.3", default-features = false, features = ["std
 objc2-web-kit = { version = "0.3", default-features = false, features = ["WKWebView", "objc2-app-kit"] }
 
 [target.'cfg(windows)'.dependencies]
+windows-core = "0.62"
 winreg = "0.56"
 windows-sys = { version = "0.61", features = ["Win32_Graphics_Gdi", "Win32_Storage_FileSystem", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
 

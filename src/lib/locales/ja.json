@@ -642,6 +642,8 @@
   "settingsPage.ignoredGlobsDesc": "1行1グロブ。フォルダ名またはパスに対してマッチされます",
   "settingsPage.ignoredNames": "除外するフォルダー名",
   "settingsPage.ignoredNamesDesc": "1行1名。これらのフォルダはスキャンされません",
+  "settingsPage.ignoredSystemNames": "除外するシステム項目",
+  "settingsPage.ignoredSystemNamesDesc": "ファイル名またはフォルダ名を1行に1つ入力します。* や ? はワイルドカードです。初期設定を削除すると、該当する項目が再表示されます。",
   "settingsPage.interfaceFont": "インターフェースのフォント",
   "settingsPage.interfaceFontDesc": "インターフェースおよびツリーのフォント。エディタのサイドバーのような無衬線フォント",
   "settingsPage.interfaceSize": "インターフェースの文字サイズ",

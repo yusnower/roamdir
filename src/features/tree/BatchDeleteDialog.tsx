@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Alert, Badge, Button, Checkbox, Group, Loader, Modal, Stack, Text } from '@mantine/core';
 import { IconAlertTriangle, IconTrash } from '@tabler/icons-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -52,10 +52,12 @@ export function BatchDeleteDialog({
     () => (nodes ? collapseToTopLevel(nodes, rootPath) : []),
     [nodes, rootPath],
   );
-  useEffect(() => {
+  const [previousSelection, setPreviousSelection] = useState(initialSelected);
+  if (previousSelection !== initialSelected) {
+    setPreviousSelection(initialSelected);
     setProcessed(0);
     setForceDelete(false);
-  }, [initialSelected]);
+  }
 
   const worktrees = useMemo(
     () =>

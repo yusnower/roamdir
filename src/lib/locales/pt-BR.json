@@ -642,6 +642,8 @@
   "settingsPage.ignoredGlobsDesc": "Um glob por linha, correspondente a nomes de pasta ou caminhos.",
   "settingsPage.ignoredNames": "Nomes de pastas ignoradas",
   "settingsPage.ignoredNamesDesc": "Um por linha. Essas pastas nunca são analisadas.",
+  "settingsPage.ignoredSystemNames": "Itens do sistema ignorados",
+  "settingsPage.ignoredSystemNamesDesc": "Nomes de arquivos ou pastas, um por linha. Use * ou ? como curingas. Remova um padrão da plataforma para exibir novamente os itens correspondentes.",
   "settingsPage.interfaceFont": "Fonte da interface",
   "settingsPage.interfaceFontDesc": "A fonte da interface e da árvore. Sem serifas, como uma barra lateral de editor.",
   "settingsPage.interfaceSize": "Tamanho do texto da interface",

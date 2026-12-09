@@ -34,6 +34,7 @@ pub fn set_preferences(
     prefs.refresh_interval_sec = prefs.refresh_interval_sec.clamp(5, 600);
     prefs.scan_depth = prefs.scan_depth.clamp(0, 32);
     prefs.ignore_names = dedupe_trim(prefs.ignore_names);
+    prefs.ignore_system_names = dedupe_trim(prefs.ignore_system_names);
     prefs.ignore_globs = dedupe_trim(prefs.ignore_globs);
     prefs.custom_open_with_apps = normalize_custom_open_with_apps(prefs.custom_open_with_apps)?;
     prefs.hidden_open_with_apps = dedupe_trim(prefs.hidden_open_with_apps);

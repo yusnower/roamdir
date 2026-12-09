@@ -316,6 +316,8 @@ pub(crate) struct WriteRequest {
     session_id: String,
     data: Vec<u8>,
     outcome: mpsc::Sender<AppResult<()>>,
+    // When diagnostics are enabled, the writer waits for the queue event.
+    queued_diagnostic: Option<mpsc::Receiver<()>>,
 }
 
 /// Sending end of one session's input queue.
@@ -349,10 +351,17 @@ impl InputSender {
             ));
         }
         let (outcome_tx, outcome_rx) = mpsc::channel();
+        let (queued_tx, queued_rx) = if diagnostics_enabled() {
+            let (tx, rx) = mpsc::channel();
+            (Some(tx), Some(rx))
+        } else {
+            (None, None)
+        };
         let request = WriteRequest {
             session_id: self.session_id.clone(),
             data: data.into(),
             outcome: outcome_tx,
+            queued_diagnostic: queued_rx,
         };
         if self.sender.send(request).is_err() {
             // The writer thread is gone; log the loss too (the guard keeps
@@ -374,13 +383,14 @@ impl InputSender {
                 "That terminal session has ended",
             ));
         }
-        if diagnostics_enabled() {
+        if let Some(queued_tx) = queued_tx {
             record_diagnostic(
                 &self.session_id,
                 DIAGNOSTIC_INPUT_QUEUED,
                 None,
                 Some(serde_json::json!({ "bytes": data.len() })),
             );
+            let _ = queued_tx.send(());
         }
         outcome_rx
             .recv()
@@ -400,6 +410,11 @@ impl InputSender {
 fn run_input_writer(mut writer: Box<dyn Write + Send>, requests: mpsc::Receiver<WriteRequest>) {
     let mut broken: Option<AppError> = None;
     for request in requests {
+        if let Some(queued) = &request.queued_diagnostic {
+            // Preserve event order even if the writer receives the request
+            // before the sender resumes after queue admission.
+            let _ = queued.recv();
+        }
         let result = match &broken {
             Some(error) => Err(error.clone()),
             None => writer
@@ -1820,11 +1835,12 @@ mod tests {
         // after the writes, `cat` would block on the full output buffer and
         // the writer on the full input buffer — a deadlock.
         let expected = 3 * UNITS * 8 + UNITS * 9;
+        const END: &str = "ROAMDIR_TEST_END";
         let (echo_tx, echo_rx) = mpsc::channel();
         let reader_thread = std::thread::spawn(move || {
             let mut echoed = Vec::new();
             let mut chunk = [0u8; 8192];
-            while echoed.len() < expected {
+            while !echoed.ends_with(END.as_bytes()) {
                 match reader.read(&mut chunk) {
                     Ok(0) => break,
                     Ok(count) => echoed.extend_from_slice(&chunk[..count]),
@@ -1855,16 +1871,19 @@ mod tests {
         for producer in producers {
             producer.join().unwrap();
         }
-        drop(input);
-        writer_thread.join().unwrap();
-
+        // Read the explicit end marker before dropping the PTY writer. Its
+        // destructor writes EOF bytes which raw-mode cat can echo as data.
+        input.send(END).unwrap();
         let echoed = echo_rx
             .recv_timeout(Duration::from_secs(30))
             .expect("the echo of everything written must arrive");
         reader_thread.join().unwrap();
+        drop(input);
+        writer_thread.join().unwrap();
+        let echoed = echoed.strip_suffix(END.as_bytes()).expect("end marker");
         assert_eq!(echoed.len(), expected);
         // Every unit is ASCII or the 🎉 unit, so the whole stream is UTF-8.
-        assert!(std::str::from_utf8(&echoed).is_ok());
+        assert!(std::str::from_utf8(echoed).is_ok());
 
         let mut expected_next = [0usize; PRODUCERS];
         let mut offset = 0;

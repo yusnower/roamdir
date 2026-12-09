@@ -74,6 +74,7 @@ async function load(): Promise<ParsedTheme> {
       density: 'compact',
       ignoreNames: [],
       ignoreGlobs: [],
+      ignoreSystemNames: [],
       watchEnabled: true,
       refreshIntervalSec: 20,
       showHidden: true,

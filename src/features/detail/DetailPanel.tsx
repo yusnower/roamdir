@@ -283,11 +283,9 @@ function DetailContent({ path }: { path: string | null }) {
     refetchOnWindowFocus: false,
   });
 
-  useEffect(() => {
-    if (query.data?.kind === 'bare' && (tab === 'changes' || tab === 'stash')) {
-      setTab('overview');
-    }
-  }, [query.data?.kind, tab]);
+  if (query.data?.kind === 'bare' && (tab === 'changes' || tab === 'stash')) {
+    setTab('overview');
+  }
 
   useEffect(() => {
     if (!query.isError || !path) return;

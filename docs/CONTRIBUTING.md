@@ -56,7 +56,7 @@ open /Applications/RoamDir.app
 
 首次安装和编译需要 npm 与 crates.io 网络访问；之后可使用已缓存的依赖。
 
-### 在 GitHub 发布测试版
+### 在 GitHub 发布正式版或测试版
 
 把包含发布工作流的提交打上 tag 并推送到 GitHub，即可触发三平台打包。例如：
 
@@ -65,15 +65,15 @@ git tag v0.1.0-beta.1
 git push origin v0.1.0-beta.1
 ```
 
-任意 tag 名均可触发。同名 GitHub Release 会在四个附件就绪后发布，并标记为 **Pre-release**。
-安装包的内置版本号来自项目配置，tag 决定 Release 名称。
+任意 tag 名均可触发。同名 GitHub Release 会在四个附件就绪后发布；`vX.Y.Z` 标记为最新正式版，其他 tag（例如 `vX.Y.Z-beta.1`）标记为 **Pre-release**。
+安装包的内置版本号来自项目配置，tag 决定 Release 名称。正式发布可在 `docs/releases/<tag>.md` 中提供版本说明。已有公开版本的重跑仅补充缺少的附件，不修改其状态。
 
 打包前，Actions 会扫描该 tag 的提交历史、依赖锁文件、源码和工作流。Gitleaks 通过后才会启动打包。
 其余三项的扫描结果可在本次 Actions 运行的 **Summary** 和 **security-reports** 下载附件中查看。
 也可以单独运行 **Repository security scans** 工作流。
-在 Actions 中手动运行 **Release test builds** 可以验证所选分支的三平台安装包。产物会上传到该次运行的附件。
+在 Actions 中手动运行 **Release builds** 可以验证所选分支的三平台安装包。产物会上传到该次运行的附件。
 
-| 平台 | 测试版附件 |
+| 平台 | 安装包附件 |
 | --- | --- |
 | macOS 13+ | Apple 芯片（ARM64）版 `.dmg`。tag 构建使用公司 Developer ID 签名，公证通过后附加票据并验证。手动运行工作流生成 ad-hoc 签名的测试包。 |
 | Windows x64 | 未签名的 NSIS 安装程序 `*-setup.exe`。 |

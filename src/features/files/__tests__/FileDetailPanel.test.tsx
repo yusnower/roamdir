@@ -34,6 +34,7 @@ const defaultPrefs = {
   gitPath: null,
   ignoreNames: [],
   ignoreGlobs: [],
+  ignoreSystemNames: [],
   watchEnabled: true,
   refreshIntervalSec: 20,
   showHidden: true,

@@ -78,11 +78,9 @@ export function HtmlViewer({
 }) {
   const { locale, t } = useI18n();
   const [reloadKey, setReloadKey] = useState(0);
-  const lineCount = useMemo(
-    () => (preview?.content ? preview.content.split('\n').length : 0),
-    [preview?.content],
-  );
-  const srcDoc = useMemo(() => sandboxedHtml(preview?.content ?? ''), [preview?.content]);
+  const content = preview?.content ?? '';
+  const lineCount = useMemo(() => (content ? content.split('\n').length : 0), [content]);
+  const srcDoc = useMemo(() => sandboxedHtml(content), [content]);
 
   if (loading) {
     return (

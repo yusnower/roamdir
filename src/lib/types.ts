@@ -165,6 +165,8 @@ export interface Preferences {
   gitPath?: string | null;
   ignoreNames: string[];
   ignoreGlobs: string[];
+  /** Special file/folder name patterns; editable platform-specific defaults. */
+  ignoreSystemNames: string[];
   watchEnabled: boolean;
   refreshIntervalSec: number;
   showHidden: boolean;

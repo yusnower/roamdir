@@ -51,14 +51,14 @@ struct DataObject {
 }
 
 #[implement(IDropSource)]
-struct DropSource(());
+struct DropSource(Option<Box<dyn Fn(CursorPosition)>>);
 
 #[implement(IDropSource)]
 struct DummyDropSource(());
 
 impl DropSource {
-    fn new() -> Self {
-        Self(())
+    fn new(feedback: Option<Box<dyn Fn(CursorPosition)>>) -> Self {
+        Self(feedback)
     }
 }
 
@@ -75,6 +75,15 @@ impl IDropSource_Impl for DropSource {
     }
 
     fn GiveFeedback(&self, _dweffect: DROPEFFECT) -> HRESULT {
+        if let Some(feedback) = &self.0 {
+            let mut point = POINT::default();
+            if unsafe { GetCursorPos(&mut point) }.is_ok() {
+                feedback(CursorPosition {
+                    x: point.x,
+                    y: point.y,
+                });
+            }
+        }
         DRAGDROP_S_USEDEFAULTCURSORS
     }
 }
@@ -214,6 +223,21 @@ pub fn start_drag<W: HasWindowHandle, F: Fn(DragResult, CursorPosition) + Send +
     on_drop_callback: F,
     options: Options,
 ) -> crate::Result<()> {
+    start_drag_with_feedback(handle, item, image, on_drop_callback, options, None)
+}
+
+/// Source-side feedback is called in the existing OLE drag loop on its STA.
+pub fn start_drag_with_feedback<
+    W: HasWindowHandle,
+    F: Fn(DragResult, CursorPosition) + Send + 'static,
+>(
+    handle: &W,
+    item: DragItem,
+    image: Image,
+    on_drop_callback: F,
+    options: Options,
+    feedback: Option<Box<dyn Fn(CursorPosition)>>,
+) -> crate::Result<()> {
     if let Ok(RawWindowHandle::Win32(_w)) = handle.window_handle().map(|h| h.as_raw()) {
         unsafe {
             OleInitialize(None)?;
@@ -225,7 +249,7 @@ pub fn start_drag<W: HasWindowHandle, F: Fn(DragResult, CursorPosition) + Send +
                     DragMode::Copy => DROPEFFECT_COPY,
                     DragMode::Move => DROPEFFECT_MOVE,
                 };
-                (paths, DropSource::new().into(), effect)
+                (paths, DropSource::new(feedback).into(), effect)
             }
             DragItem::Data { .. } => (
                 vec![dunce::canonicalize(".")?],

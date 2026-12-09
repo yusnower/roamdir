@@ -245,6 +245,57 @@ describe('native file drag', () => {
     expect(elementFromPoint).toHaveBeenLastCalledWith(50, 40);
   });
 
+  it('updates Windows target feedback while the native source drag is still running', async () => {
+    mocks.platform = 'windows';
+    vi.stubGlobal('devicePixelRatio', 1.5);
+    const nativeWebview = new EventTarget();
+    vi.stubGlobal('chrome', { webview: nativeWebview });
+    const first = document.createElement('div');
+    first.dataset.dirdeckDropPath = 'D:/first';
+    const second = document.createElement('div');
+    second.dataset.dirdeckDropPath = 'D:/second';
+    document.body.append(first, second);
+    Object.defineProperty(document, 'elementFromPoint', {
+      configurable: true,
+      value: (_x: number, y: number) => (y < 40 ? first : second),
+    });
+    let endNativeDrag!: () => void;
+    mocks.startFileDrag.mockReturnValue(new Promise<void>((resolve) => (endNativeDrag = resolve)));
+    render(<FileDragController />);
+    await waitFor(() => expect(dropHandler).toBeDefined());
+    const source = 'D:/source/item';
+    const running = startNativeDrag(source);
+    await waitFor(() => expect(mocks.startFileDrag).toHaveBeenCalledOnce());
+
+    const session = mocks.startFileDrag.mock.lastCall![2];
+    const feedback = (position: { x: number; y: number } | null, id = session) =>
+      nativeWebview.dispatchEvent(
+        new MessageEvent('message', { data: { roamdirDragFeedback: id, position } }),
+      );
+    feedback({ x: 30, y: 45 });
+    expect(first).toHaveAttribute('data-file-drop-over', 'true');
+    feedback({ x: 30, y: 75 }, session + 1); // stale/unrelated feedback is ignored
+    expect(first).toHaveAttribute('data-file-drop-over', 'true');
+    feedback({ x: 30, y: 75 });
+    expect(first).not.toHaveAttribute('data-file-drop-over');
+    expect(second).toHaveAttribute('data-file-drop-over', 'true');
+    feedback(null);
+    expect(second).not.toHaveAttribute('data-file-drop-over');
+    feedback({ x: 30, y: 75 });
+    expect(second).toHaveAttribute('data-file-drop-over', 'true');
+    await startNativeDrag('D:/other/item');
+    expect(mocks.startFileDrag).toHaveBeenCalledOnce();
+    expect(mocks.movePath).not.toHaveBeenCalled();
+
+    dropHandler?.({
+      payload: { type: 'drop', paths: [source], position: new PhysicalPosition(30, 75) },
+    });
+    expect(second).not.toHaveAttribute('data-file-drop-over');
+    expect(mocks.movePath).toHaveBeenCalledExactlyOnceWith(source, 'D:/second');
+    endNativeDrag();
+    await running;
+  });
+
   it('rejects out-of-bounds, invalid targets, external drags, and clears highlight on leave', async () => {
     const sourceFolder = document.createElement('div');
     sourceFolder.dataset.dirdeckDropPath = '/root/folder';

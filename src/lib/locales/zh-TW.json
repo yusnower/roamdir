@@ -642,6 +642,8 @@
   "settingsPage.ignoredGlobsDesc": "每行一條 glob，與資料夾名稱或路徑匹配。",
   "settingsPage.ignoredNames": "忽略的資料夾名稱",
   "settingsPage.ignoredNamesDesc": "每行一個。這些資料夾不會被掃描。",
+  "settingsPage.ignoredSystemNames": "忽略的系統檔案和目錄",
+  "settingsPage.ignoredSystemNamesDesc": "每行一個檔案或目錄名稱，可使用 * 或 ? 萬用字元。刪除系統預設規則後可重新顯示相應項目。",
   "settingsPage.interfaceFont": "介面字型",
   "settingsPage.interfaceFontDesc": "介面和目錄樹使用的字型。無襯線，如同編輯器的側邊欄。",
   "settingsPage.interfaceSize": "介面字號",

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Alert, Button, Group, Modal, Stack, Text, TextInput } from '@mantine/core';
 import { IconAlertTriangle, IconCopy, IconFolderPlus, IconPencil } from '@tabler/icons-react';
 import { useQueryClient } from '@tanstack/react-query';
@@ -48,7 +48,7 @@ export function PathActionDialog({
   node: DirEntry;
   onClose: () => void;
 }) {
-  const [name, setName] = useState('');
+  const [name, setName] = useState(mode === 'rename' ? node.name : '');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const queryClient = useQueryClient();
@@ -70,10 +70,12 @@ export function PathActionDialog({
       node.kind === 'submodule' ||
       node.kind === 'bare');
 
-  useEffect(() => {
+  const [previousAction, setPreviousAction] = useState({ mode, name: node.name });
+  if (previousAction.mode !== mode || previousAction.name !== node.name) {
+    setPreviousAction({ mode, name: node.name });
     setError(null);
     setName(mode === 'rename' ? node.name : '');
-  }, [mode, node.name]);
+  }
 
   const submit = async () => {
     if (busy) return;

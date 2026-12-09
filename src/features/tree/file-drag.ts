@@ -17,6 +17,7 @@ interface DragSession {
 }
 
 let activeSource: DragSession | null = null;
+let nativeDragInFlight = false;
 let nextDragId = 1;
 let pointerStart: {
   path: string;
@@ -66,7 +67,12 @@ async function tryStartFileDrag(
     const preview = fileDragPreview(start.element, path, scale);
     session = { id: nextDragId++, path, viewportOrigin };
     activeSource = session;
-    await ipc.startFileDrag(path, preview, session.id);
+    nativeDragInFlight = true;
+    try {
+      await ipc.startFileDrag(path, preview, session.id);
+    } finally {
+      nativeDragInFlight = false;
+    }
   } catch (error) {
     if (pointerStart === start) clearPointerStart();
     if (activeSource === session) activeSource = null;
@@ -76,7 +82,7 @@ async function tryStartFileDrag(
 
 /** Use a native file drag so Finder, Explorer, GTK and other apps receive a real file. */
 export function armFileDrag(event: PointerEvent<HTMLElement>, path: string): void {
-  if (event.button !== 0 || !isTauri()) return;
+  if (event.button !== 0 || !isTauri() || nativeDragInFlight) return;
   if (
     event.target instanceof Element &&
     event.target.closest('.dd-chevron, .dd-folder-tile-quick, .dd-folder-row-actions')
@@ -272,6 +278,34 @@ export function FileDragController(): null {
       return destination && isMoveTarget(source, destination) ? target : null;
     };
 
+    // On Windows the native OLE source keeps the UI thread in its original
+    // modal drag loop. Native WebView2 messages supply realtime hover feedback
+    // independently of queued Tauri events; only Tauri drops perform a move.
+    const windowsWebview = (window as Window & { chrome?: { webview?: EventTarget } }).chrome
+      ?.webview;
+    const onWindowsFeedback = (event: Event) => {
+      const data = (event as MessageEvent).data;
+      const session = activeSource;
+      if (
+        disposed ||
+        useAppStore.getState().runtime?.platform !== 'windows' ||
+        !session ||
+        !data ||
+        data.roamdirDragFeedback !== session.id
+      ) {
+        return;
+      }
+      const position = data.position;
+      if (!position || typeof position.x !== 'number' || typeof position.y !== 'number') {
+        highlight(null);
+        return;
+      }
+      highlight(
+        targetAtPoint(session.path, eventPositionToViewport(position, session.viewportOrigin)),
+      );
+    };
+    windowsWebview?.addEventListener('message', onWindowsFeedback);
+
     void (async () => {
       try {
         const stopDrop = await getCurrentWebview().onDragDropEvent(({ payload }) => {
@@ -346,6 +380,7 @@ export function FileDragController(): null {
       unlistenDrop?.();
       unlistenEnd?.();
       window.removeEventListener('keydown', onKeyDown);
+      windowsWebview?.removeEventListener('message', onWindowsFeedback);
       highlight(null);
     };
   }, []);

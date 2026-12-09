@@ -126,7 +126,21 @@ pub fn load_preferences(conn: &Connection) -> AppResult<Preferences> {
         )
         .optional()?;
     match value {
-        Some(json) => Ok(serde_json::from_str(&json).unwrap_or_default()),
+        Some(json) => {
+            let Ok(value) = serde_json::from_str::<serde_json::Value>(&json) else {
+                return Ok(Preferences::default());
+            };
+            let migrate_system_names = value.get("ignoreSystemNames").is_none();
+            let Ok(prefs) = serde_json::from_value::<Preferences>(value) else {
+                return Ok(Preferences::default());
+            };
+            if migrate_system_names {
+                // Persist the seeded list immediately; later explicit empty or
+                // partial lists are authoritative and must never be re-seeded.
+                save_preferences(conn, &prefs)?;
+            }
+            Ok(prefs)
+        }
         None => Ok(Preferences::default()),
     }
 }
@@ -189,4 +203,55 @@ pub fn list_operations(
         out.push(row?);
     }
     Ok(out)
+}
+
+#[cfg(test)]
+mod preferences_tests {
+    use super::*;
+    use crate::models::default_system_ignore_names;
+
+    #[test]
+    fn existing_preferences_seed_system_names_once_and_preserve_user_edits() {
+        let temp = tempfile::tempdir().unwrap();
+        let db = open(&temp.path().join("test.db")).unwrap();
+        let mut old = serde_json::to_value(Preferences::default()).unwrap();
+        let obj = old.as_object_mut().unwrap();
+        obj.remove("ignoreSystemNames");
+        obj.insert("ignoreNames".into(), serde_json::json!(["my-folder"]));
+        obj.insert("ignoreGlobs".into(), serde_json::json!(["**/generated"]));
+        db.execute(
+            "INSERT INTO preferences (key, value) VALUES ('prefs', ?1)",
+            [old.to_string()],
+        )
+        .unwrap();
+
+        let mut prefs = load_preferences(&db).unwrap();
+        assert_eq!(prefs.ignore_system_names, default_system_ignore_names());
+        assert_eq!(prefs.ignore_names, vec!["my-folder"]);
+        assert_eq!(prefs.ignore_globs, vec!["**/generated"]);
+
+        let persisted: String = db
+            .query_row(
+                "SELECT value FROM preferences WHERE key = 'prefs'",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert!(serde_json::from_str::<serde_json::Value>(&persisted)
+            .unwrap()
+            .get("ignoreSystemNames")
+            .is_some());
+
+        prefs.ignore_system_names = vec!["custom-system-entry".into()];
+        save_preferences(&db, &prefs).unwrap();
+        assert_eq!(
+            load_preferences(&db).unwrap().ignore_system_names,
+            vec!["custom-system-entry"]
+        );
+        prefs.ignore_system_names.clear();
+        save_preferences(&db, &prefs).unwrap();
+        let reopened = load_preferences(&db).unwrap();
+        assert!(reopened.ignore_system_names.is_empty());
+        assert_eq!(reopened.ignore_names, vec!["my-folder"]);
+    }
 }

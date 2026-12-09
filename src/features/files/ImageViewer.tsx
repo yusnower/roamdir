@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { ActionIcon, Alert, Button, Group, Loader, Stack, Text, Tooltip } from '@mantine/core';
 import { IconAlertCircle, IconExternalLink, IconMaximize, IconZoomScan } from '@tabler/icons-react';
 import type { ImagePreview } from '@/lib/types';
@@ -46,10 +46,12 @@ export function ImageViewer({
 
   // A new image starts in "fit" mode and reports its own dimensions once it
   // has been decoded by the browser.
-  useEffect(() => {
+  const [previousPath, setPreviousPath] = useState(preview?.path);
+  if (previousPath !== preview?.path) {
+    setPreviousPath(preview?.path);
     setNatural(null);
     setActualSize(false);
-  }, [preview?.path]);
+  }
 
   if (loading) {
     return (

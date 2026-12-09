@@ -5,7 +5,8 @@ use crate::git::{
 };
 use crate::models::*;
 use crate::platform::path_for_comparison;
-use globset::{Glob, GlobSet, GlobSetBuilder};
+use globset::{GlobBuilder, GlobSet, GlobSetBuilder};
+use std::borrow::Cow;
 use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::io::ErrorKind;
@@ -13,35 +14,99 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::time::Instant;
 
+pub(crate) fn ignore_name_key(name: &str, case_insensitive: bool) -> Cow<'_, str> {
+    if case_insensitive {
+        Cow::Owned(name.to_lowercase())
+    } else {
+        Cow::Borrowed(name)
+    }
+}
+
 pub struct IgnoreMatcher {
     names: HashSet<String>,
+    system_names: HashSet<String>,
+    system_globs: GlobSet,
     globs: GlobSet,
+    case_insensitive: bool,
 }
 
 impl IgnoreMatcher {
     pub fn new(prefs: &Preferences) -> Self {
-        let names = prefs.ignore_names.iter().cloned().collect::<HashSet<_>>();
+        Self::new_with_case(prefs, cfg!(windows))
+    }
+
+    fn new_with_case(prefs: &Preferences, case_insensitive: bool) -> Self {
+        let keys = |names: &[String]| {
+            names
+                .iter()
+                .map(|name| ignore_name_key(name, case_insensitive).into_owned())
+                .collect()
+        };
+        let names = keys(&prefs.ignore_names);
+        let mut system_names = HashSet::new();
+        let mut system_builder = GlobSetBuilder::new();
+        for rule in &prefs.ignore_system_names {
+            // Wildcard rules match the basename only, not its full path.
+            // Treat names without * or ? literally, including square brackets.
+            if rule.contains('*') || rule.contains('?') {
+                if let Ok(glob) = GlobBuilder::new(rule)
+                    .case_insensitive(case_insensitive)
+                    .build()
+                {
+                    system_builder.add(glob);
+                    continue;
+                }
+            }
+            system_names.insert(ignore_name_key(rule, case_insensitive).into_owned());
+        }
+        let system_globs = system_builder
+            .build()
+            .unwrap_or_else(|_| GlobSetBuilder::new().build().unwrap());
         let mut builder = GlobSetBuilder::new();
         for pattern in &prefs.ignore_globs {
             let pattern = pattern.trim();
             if pattern.is_empty() {
                 continue;
             }
-            if let Ok(glob) = Glob::new(pattern) {
+            if let Ok(glob) = GlobBuilder::new(pattern)
+                .case_insensitive(case_insensitive)
+                .build()
+            {
                 builder.add(glob);
             }
         }
         let globs = builder
             .build()
             .unwrap_or_else(|_| GlobSetBuilder::new().build().unwrap());
-        Self { names, globs }
+        Self {
+            names,
+            system_names,
+            system_globs,
+            globs,
+            case_insensitive,
+        }
+    }
+
+    fn ignored_system_entry(&self, name: &str) -> bool {
+        let key = ignore_name_key(name, self.case_insensitive);
+        self.system_names.contains(key.as_ref()) || self.system_globs.is_match(name)
+    }
+
+    fn ignored_any_entry(&self, name: &str) -> bool {
+        ignore_name_key(name, self.case_insensitive) == ".git" || self.ignored_system_entry(name)
+    }
+
+    /// Watchers intentionally see Git metadata changes (except object/log
+    /// noise), so do not include the tree's hardcoded .git exclusion here.
+    pub(crate) fn ignored_watch_component(&self, name: &str) -> bool {
+        self.ignored_system_entry(name)
+            || self
+                .names
+                .contains(ignore_name_key(name, self.case_insensitive).as_ref())
     }
 
     pub fn ignored(&self, path: &Path, name: &str) -> bool {
-        if name == ".git" {
-            return true;
-        }
-        if self.names.contains(name) {
+        if self.ignored_any_entry(name) || self.ignored_watch_component(name) {
             return true;
         }
         self.globs.is_match(name) || self.globs.is_match(path)
@@ -235,8 +300,8 @@ pub fn list_dir(
     for item in read.flatten() {
         let file_name = item.file_name();
         let name = file_name.to_string_lossy();
-        // Never expose Git internals or Finder metadata in the tree.
-        if name == ".git" || name == ".DS_Store" {
+        // Git internals remain private; special names are user-editable.
+        if matcher.ignored_any_entry(&name) {
             continue;
         }
         let child_path = item.path();
@@ -260,7 +325,7 @@ pub fn list_dir(
         } else {
             file_type.is_file()
         };
-        // Ignore rules describe folders; files with the same names are still shown.
+        // Legacy folder-only ignores still leave files with the same names visible.
         if is_dir && matcher.ignored(&child_path, &name) {
             continue;
         }
@@ -272,30 +337,6 @@ pub fn list_dir(
 
     entries.sort_by_cached_key(|entry| (entry.kind == NodeKind::File, entry.name.to_lowercase()));
     Ok(entries)
-}
-
-#[cfg(windows)]
-fn is_windows_drive_root(path: &Path) -> bool {
-    use std::path::{Component, Prefix};
-
-    let mut components = path.components();
-    matches!(
-        components.next(),
-        Some(Component::Prefix(prefix)) if matches!(prefix.kind(), Prefix::Disk(_) | Prefix::VerbatimDisk(_))
-    ) && components.next() == Some(Component::RootDir)
-        && components.next().is_none()
-}
-
-#[cfg(windows)]
-fn is_protected_windows_system_dir(name: &str, attributes: u32) -> bool {
-    const FILE_ATTRIBUTE_HIDDEN: u32 = 0x02;
-    const FILE_ATTRIBUTE_SYSTEM: u32 = 0x04;
-    const HIDDEN_SYSTEM: u32 = FILE_ATTRIBUTE_HIDDEN | FILE_ATTRIBUTE_SYSTEM;
-
-    attributes & HIDDEN_SYSTEM == HIDDEN_SYSTEM
-        && ["System Volume Information", "Recovery", "$RECYCLE.BIN"]
-            .iter()
-            .any(|system_name| name.eq_ignore_ascii_case(system_name))
 }
 
 pub struct ScanOutcome {
@@ -356,11 +397,9 @@ pub fn scan_root(
         let mut head = false;
         let mut objects = false;
         let mut refs = false;
-        #[cfg(windows)]
-        let on_drive_root = is_windows_drive_root(&dir);
         for item in read.flatten() {
             let name = item.file_name().to_string_lossy().into_owned();
-            if name == ".git" {
+            if ignore_name_key(&name, cfg!(windows)) == ".git" {
                 has_dotgit = true;
             } else if name == "HEAD" {
                 head = true;
@@ -378,17 +417,6 @@ pub fn scan_root(
             };
             // Symlinks are never followed while scanning.
             if file_type.is_dir() {
-                // Enumerating a volume reveals these attributes without
-                // needing permission to read the directory contents.
-                #[cfg(windows)]
-                if on_drive_root
-                    && item.metadata().is_ok_and(|metadata| {
-                        use std::os::windows::fs::MetadataExt;
-                        is_protected_windows_system_dir(&name, metadata.file_attributes())
-                    })
-                {
-                    continue;
-                }
                 child_dirs.push(item.path());
             }
         }
@@ -543,6 +571,115 @@ mod tests {
     }
 
     #[test]
+    fn platform_defaults_cover_special_entries_without_cross_platform_folder_names() {
+        let windows = default_system_ignore_names_for("windows");
+        for name in [
+            "$RECYCLE.BIN",
+            "$WINDOWS.~TMP",
+            "Recovery",
+            "System Volume Information",
+            "DumpStack.log.tmp",
+        ] {
+            assert!(windows.iter().any(|item| item == name), "{name}");
+        }
+        let macos = default_system_ignore_names_for("macos");
+        assert!(macos.contains(&".Spotlight-V100".into()));
+        assert!(macos.contains(&".Trashes".into()));
+        let mut prefs = Preferences {
+            ignore_system_names: macos.clone(),
+            ..Preferences::default()
+        };
+        let matcher = IgnoreMatcher::new(&prefs);
+        assert!(matcher.ignored_any_entry("._document"));
+        assert!(!macos.contains(&"Recovery".into()));
+        let linux = default_system_ignore_names_for("linux");
+        assert!(linux.contains(&"lost+found".into()));
+        prefs.ignore_system_names = linux.clone();
+        let matcher = IgnoreMatcher::new(&prefs);
+        assert!(matcher.ignored_any_entry(".Trash-1001"));
+        assert!(!matcher.ignored_any_entry(".Trashy"));
+        assert!(!linux.contains(&"$RECYCLE.BIN".into()));
+        assert!(!linux.contains(&"proc".into()));
+    }
+
+    #[test]
+    fn windows_special_and_legacy_folder_matches_are_case_insensitive() {
+        let prefs = Preferences {
+            ignore_names: vec!["CustomFolder".into()],
+            ignore_globs: vec!["build-*".into()],
+            ignore_system_names: default_system_ignore_names_for("windows"),
+            ..Preferences::default()
+        };
+        let windows = IgnoreMatcher::new_with_case(&prefs, true);
+        assert!(windows.ignored_any_entry("$recycle.bin"));
+        assert!(windows.ignored_any_entry("DUMPSTACK.LOG.TMP"));
+        assert!(windows.ignored(Path::new("customfolder"), "customfolder"));
+        assert!(windows.ignored(Path::new("BUILD-TEST"), "BUILD-TEST"));
+        assert!(!windows.ignored_any_entry("CustomFolder"));
+        let case_sensitive = IgnoreMatcher::new_with_case(&prefs, false);
+        assert!(!case_sensitive.ignored_any_entry("$recycle.bin"));
+        assert!(!case_sensitive.ignored(Path::new("customfolder"), "customfolder"));
+    }
+
+    #[test]
+    fn special_ignores_remove_files_and_directories_but_legacy_ignores_stay_folder_only() {
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path();
+        for name in ["Recovery", "node_modules", "skip-folder", "visible"] {
+            fs::create_dir(root.join(name)).unwrap();
+        }
+        for name in [
+            ".DS_Store",
+            "DumpStack.log.tmp",
+            "build",
+            "skip-file",
+            "ordinary.txt",
+        ] {
+            fs::write(root.join(name), "test").unwrap();
+        }
+        let mut prefs = Preferences {
+            ignore_names: vec!["node_modules".into(), "build".into()],
+            ignore_globs: vec!["skip-*".into()],
+            ignore_system_names: default_system_ignore_names_for("windows"),
+            scan_depth: 2,
+            ..Preferences::default()
+        };
+        let visible_names = |prefs: &Preferences| {
+            list_dir(root, prefs, None)
+                .unwrap()
+                .into_iter()
+                .map(|entry| entry.name)
+                .collect::<HashSet<_>>()
+        };
+        assert_eq!(
+            visible_names(&prefs),
+            ["visible", "build", "skip-file", "ordinary.txt"]
+                .into_iter()
+                .map(str::to_owned)
+                .collect()
+        );
+        assert_eq!(
+            scan_root(root, "test", "test", &prefs, false)
+                .summary
+                .scanned,
+            2
+        );
+        prefs.ignore_system_names.clear();
+        let names = visible_names(&prefs);
+        for restored in ["Recovery", ".DS_Store", "DumpStack.log.tmp"] {
+            assert!(names.contains(restored), "{restored}");
+        }
+        assert!(!names.contains("node_modules"));
+        assert!(!names.contains("skip-folder"));
+        assert_eq!(
+            scan_root(root, "test", "test", &prefs, false)
+                .summary
+                .scanned,
+            3
+        );
+    }
+
+    #[test]
     fn detection_memo_follows_the_git_metadata() {
         let temp = tempfile::tempdir().unwrap();
         let repo = temp.path().join("repo");
@@ -573,35 +710,5 @@ mod tests {
         // Removing the Git metadata invalidates the memo as well.
         fs::remove_dir_all(&git).unwrap();
         assert!(detect_git_cached(&repo).is_none());
-    }
-}
-
-#[cfg(all(test, windows))]
-mod windows_scan_root_tests {
-    use super::*;
-
-    #[test]
-    fn only_local_drive_roots_enable_system_directory_skipping() {
-        for root in [r"C:\", "D:/", r"\\?\D:\"] {
-            assert!(is_windows_drive_root(Path::new(root)), "{root}");
-        }
-        for path in [
-            r"D:Recovery",
-            r"D:\data",
-            r"\\server\share\",
-            r"\\?\UNC\server\share\",
-        ] {
-            assert!(!is_windows_drive_root(Path::new(path)), "{path}");
-        }
-    }
-
-    #[test]
-    fn skipping_requires_a_known_name_and_both_windows_attributes() {
-        for name in ["system volume information", "RECOVERY", "$Recycle.Bin"] {
-            assert!(is_protected_windows_system_dir(name, 0x16));
-            assert!(!is_protected_windows_system_dir(name, 0x12));
-            assert!(!is_protected_windows_system_dir(name, 0x14));
-        }
-        assert!(!is_protected_windows_system_dir("Private documents", 0x16));
     }
 }

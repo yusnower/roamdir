@@ -642,6 +642,8 @@
   "settingsPage.ignoredGlobsDesc": "Un glob por línea, coincidente con nombres de carpetas o rutas.",
   "settingsPage.ignoredNames": "Nombres de carpetas que se omiten",
   "settingsPage.ignoredNamesDesc": "Uno por línea. Estas carpetas nunca se escanean.",
+  "settingsPage.ignoredSystemNames": "Entradas del sistema ignoradas",
+  "settingsPage.ignoredSystemNamesDesc": "Nombres de archivos o carpetas, uno por línea. Usa * o ? como comodines. Elimina un valor predeterminado para volver a mostrar las entradas correspondientes.",
   "settingsPage.interfaceFont": "Fuente de la interfaz",
   "settingsPage.interfaceFontDesc": "La fuente de la interfaz y del árbol. Sin serifas, como un panel lateral de editor.",
   "settingsPage.interfaceSize": "Tamaño del texto de la interfaz",

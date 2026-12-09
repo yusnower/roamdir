@@ -642,6 +642,8 @@
   "settingsPage.ignoredGlobsDesc": "每行一条 glob，与文件夹名称或路径匹配。",
   "settingsPage.ignoredNames": "忽略的文件夹名称",
   "settingsPage.ignoredNamesDesc": "每行一个。这些文件夹不会被扫描。",
+  "settingsPage.ignoredSystemNames": "忽略的系统文件和目录",
+  "settingsPage.ignoredSystemNamesDesc": "每行一个文件或目录名称，可使用 * 或 ? 通配符。删除系统默认规则后可重新显示相应项目。",
   "settingsPage.interfaceFont": "界面字体",
   "settingsPage.interfaceFontDesc": "界面和目录树使用的字体。无衬线，如同编辑器的侧边栏。",
   "settingsPage.interfaceSize": "界面字号",

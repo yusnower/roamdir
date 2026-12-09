@@ -86,9 +86,7 @@ const messages = {
 function SettingsSurface() {
   const open = useAppStore((state) => state.settingsOpen);
   const [mounted, setMounted] = useState(open);
-  useEffect(() => {
-    if (open) setMounted(true);
-  }, [open]);
+  if (open && !mounted) setMounted(true);
   return mounted || open ? (
     <Suspense fallback={null}>
       <SettingsPage />

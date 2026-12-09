@@ -127,6 +127,8 @@ const M = {
   refreshIntervalDesc: 'settingsPage.refreshIntervalDesc',
   ignoredNames: 'settingsPage.ignoredNames',
   ignoredNamesDesc: 'settingsPage.ignoredNamesDesc',
+  ignoredSystemNames: 'settingsPage.ignoredSystemNames',
+  ignoredSystemNamesDesc: 'settingsPage.ignoredSystemNamesDesc',
   ignoredGlobs: 'settingsPage.ignoredGlobs',
   ignoredGlobsDesc: 'settingsPage.ignoredGlobsDesc',
   gitExecutable: 'settingsPage.gitExecutable',
@@ -265,6 +267,7 @@ export function SettingsPage() {
   const [form, setForm] = useState<Preferences | null>(null);
   const [ignoreNamesText, setIgnoreNamesText] = useState('');
   const [ignoreGlobsText, setIgnoreGlobsText] = useState('');
+  const [ignoreSystemNamesText, setIgnoreSystemNamesText] = useState('');
   const [saving, setSaving] = useState(false);
   const [activeSection, setActiveSection] = useState(SECTIONS[0].id);
   const [showAllOperations, setShowAllOperations] = useState(false);
@@ -339,22 +342,33 @@ export function SettingsPage() {
       .catch(() => setThemesFolder(''));
   }, [opened]);
 
+  const [previousSettings, setPreviousSettings] = useState({
+    opened: false,
+    prefs: null as Preferences | null,
+  });
+  if (previousSettings.opened !== opened || previousSettings.prefs !== prefs) {
+    setPreviousSettings({ opened, prefs });
+    if (opened && prefs) {
+      setForm({
+        ...prefs,
+        uiTheme: prefs.uiTheme ?? DEFAULT_UI_THEME_ID,
+        codeTheme: prefs.codeTheme ?? DEFAULT_CODE_THEME_ID,
+        codeFontSize: prefs.codeFontSize ?? DEFAULT_CODE_FONT_SIZE,
+        ignoreNames: [...prefs.ignoreNames],
+        ignoreGlobs: [...prefs.ignoreGlobs],
+        ignoreSystemNames: [...prefs.ignoreSystemNames],
+      });
+      setIgnoreNamesText(prefs.ignoreNames.join('\n'));
+      setIgnoreGlobsText(prefs.ignoreGlobs.join('\n'));
+      setIgnoreSystemNamesText(prefs.ignoreSystemNames.join('\n'));
+      // A fresh page starts at the top, with the short history.
+      setActiveSection(SECTIONS[0].id);
+      setShowAllOperations(false);
+    }
+  }
+
   useEffect(() => {
-    if (!opened || !prefs) return;
-    setForm({
-      ...prefs,
-      uiTheme: prefs.uiTheme ?? DEFAULT_UI_THEME_ID,
-      codeTheme: prefs.codeTheme ?? DEFAULT_CODE_THEME_ID,
-      codeFontSize: prefs.codeFontSize ?? DEFAULT_CODE_FONT_SIZE,
-      ignoreNames: [...prefs.ignoreNames],
-      ignoreGlobs: [...prefs.ignoreGlobs],
-    });
-    setIgnoreNamesText(prefs.ignoreNames.join('\n'));
-    setIgnoreGlobsText(prefs.ignoreGlobs.join('\n'));
-    // A fresh page starts at the top, with the short history.
-    setActiveSection(SECTIONS[0].id);
-    setShowAllOperations(false);
-    if (bodyRef.current) bodyRef.current.scrollTop = 0;
+    if (opened && prefs && bodyRef.current) bodyRef.current.scrollTop = 0;
   }, [opened, prefs]);
 
   const update = <K extends keyof Preferences>(key: K, value: Preferences[K]) => {
@@ -424,8 +438,12 @@ export function SettingsPage() {
         .split('\n')
         .map((line) => line.trim())
         .filter(Boolean),
+      ignoreSystemNames: ignoreSystemNamesText
+        .split('\n')
+        .map((line) => line.trim())
+        .filter(Boolean),
     };
-  }, [form, ignoreNamesText, ignoreGlobsText]);
+  }, [form, ignoreNamesText, ignoreGlobsText, ignoreSystemNamesText]);
 
   /** Whether the page holds changes that are not saved yet. */
   const dirty = useMemo(() => {
@@ -443,9 +461,9 @@ export function SettingsPage() {
    */
   const needsRescan = useMemo(() => {
     if (!next || !prefs) return false;
-    return (['ignoreNames', 'ignoreGlobs', 'scanDepth', 'watchEnabled'] as const).some(
-      (key) => JSON.stringify(next[key]) !== JSON.stringify(prefs[key]),
-    );
+    return (
+      ['ignoreNames', 'ignoreGlobs', 'ignoreSystemNames', 'scanDepth', 'watchEnabled'] as const
+    ).some((key) => JSON.stringify(next[key]) !== JSON.stringify(prefs[key]));
   }, [next, prefs]);
 
   const save = async () => {
@@ -945,6 +963,22 @@ export function SettingsPage() {
                     </div>
 
                     <div className="dd-settings-group">
+                      <div className="dd-settings-row-stack">
+                        <div>
+                          <div className="dd-settings-row-title">{t(M.ignoredSystemNames)}</div>
+                          <div className="dd-settings-row-desc">{t(M.ignoredSystemNamesDesc)}</div>
+                        </div>
+                        <Textarea
+                          aria-label={t(M.ignoredSystemNames)}
+                          size="xs"
+                          className="dd-settings-mono-input"
+                          autosize
+                          minRows={3}
+                          maxRows={7}
+                          value={ignoreSystemNamesText}
+                          onChange={(event) => setIgnoreSystemNamesText(event.currentTarget.value)}
+                        />
+                      </div>
                       <div className="dd-settings-row-stack">
                         <div>
                           <div className="dd-settings-row-title">{t(M.ignoredNames)}</div>

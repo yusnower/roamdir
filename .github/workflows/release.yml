@@ -1,4 +1,4 @@
-name: Release test builds
+name: Release builds
 
 on:
   push:
@@ -173,12 +173,16 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           pattern: installer-*
           path: packages
 
-      - name: Publish all installers as a prerelease
+      - name: Publish all installers
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -188,7 +192,14 @@ jobs:
           shopt -s globstar failglob
           assets=(packages/**/*.dmg packages/**/*-setup.exe packages/**/*.AppImage packages/**/*.deb)
 
-          if release=$(gh release view "$TAG" --json isDraft,isPrerelease,assets); then
+          # Stable version tags are latest; other tags remain pre-releases.
+          if [[ "$TAG" =~ ^v[0-9]+[.][0-9]+[.][0-9]+$ ]]; then
+            release_flags=(--prerelease=false --latest=true)
+          else
+            release_flags=(--prerelease --latest=false)
+          fi
+
+          if release=$(gh release view "$TAG" --json isDraft,assets); then
             if jq -e '.isDraft == false' <<< "$release" >/dev/null; then
               # A rerun or a tag created from the Releases UI can already be public.
               for asset in "${assets[@]}"; do
@@ -196,16 +207,17 @@ jobs:
                   gh release upload "$TAG" "$asset"
                 fi
               done
-              if jq -e '.isPrerelease == false' <<< "$release" >/dev/null; then
-                gh release edit "$TAG" --prerelease --latest=false
-              fi
               exit 0
             fi
           else
-            gh release create "$TAG" --verify-tag --draft --prerelease \
-              --title "RoamDir $TAG" --generate-notes \
-              --notes 'The macOS ARM64 DMG for Apple silicon is Developer ID-signed and notarized. The Windows x64 installer is unsigned. Linux x64 builds are available as AppImage and .deb.'
+            notes_file="docs/releases/$TAG.md"
+            if [[ -f "$notes_file" ]]; then
+              notes_flags=(--notes-file "$notes_file")
+            else
+              notes_flags=(--generate-notes --notes 'The macOS ARM64 DMG for Apple silicon is Developer ID-signed and notarized. The Windows x64 installer is unsigned. Linux x64 builds are available as AppImage and .deb.')
+            fi
+            gh release create "$TAG" --verify-tag --draft --title "RoamDir $TAG" "${notes_flags[@]}"
           fi
 
           gh release upload "$TAG" "${assets[@]}" --clobber
-          gh release edit "$TAG" --draft=false --prerelease --latest=false
+          gh release edit "$TAG" --draft=false "${release_flags[@]}"

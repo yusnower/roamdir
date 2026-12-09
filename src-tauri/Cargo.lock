@@ -807,7 +807,7 @@ dependencies = [
 
 [[package]]
 name = "dirdeck"
-version = "0.0.4"
+version = "0.0.5"
 dependencies = [
  "base64 0.22.1",
  "drag",
@@ -835,6 +835,7 @@ dependencies = [
  "thiserror 2.0.21",
  "trash",
  "uuid",
+ "windows-core 0.62.2",
  "windows-sys 0.61.2",
  "winreg 0.56.0",
 ]

@@ -71,7 +71,7 @@ RoamDir 是一款本地桌面工作台，用于浏览文件、查看 Git 仓库�
 
 ## 快速开始
 
-可从 [GitHub Releases](https://github.com/yusnower/roamdir/releases) 下载早期测试版。0.0.3 在更名前发布，安装包仍使用 DirDeck 名称。
+可下载[最新正式版](https://github.com/yusnower/roamdir/releases/latest)，或查看[历史版本](https://github.com/yusnower/roamdir/releases)。0.0.3 在更名前发布，安装包仍使用 DirDeck 名称。
 
 RoamDir 支持从源码构建。请先按照[构建指南](CONTRIBUTING.md)安装 Node.js、pnpm、Rust、Git 及对应平台的系统依赖。
 
@@ -105,7 +105,7 @@ macOS 可使用 `pnpm app:build --bundles app` 仅构建应用包。打包脚本
 | 平台 | 状态 |
 | --- | --- |
 | macOS | 已验证，支持 macOS 13 或更高版本 |
-| Windows | 已实现，待运行验证 |
+| Windows | x64；已进行原生拖放操作验证 |
 | Linux | 已实现，待运行验证 |
 
 Git 操作需要 Git 2.30 或更高版本（推荐 2.40+）。各平台的依赖要求请参阅[构建指南](CONTRIBUTING.md#环境要求)。

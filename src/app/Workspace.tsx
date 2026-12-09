@@ -85,8 +85,9 @@ function ExtensionArea() {
   const lastTerminalSize = useRef(38);
   const inspectorsOpen = detailOpen || hasCommit;
 
+  if (terminalOpen && !terminalMounted) setTerminalMounted(true);
+
   useEffect(() => {
-    if (terminalOpen) setTerminalMounted(true);
     // Let the panel library apply the new constraints before restoring the split.
     const frame = requestAnimationFrame(() => {
       if (terminalOpen) {

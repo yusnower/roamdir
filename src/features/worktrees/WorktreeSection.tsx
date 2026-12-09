@@ -297,6 +297,8 @@ export function WorktreeSection({ family }: { family: RepoFamily }) {
   const existingOptions = useMemo(
     () =>
       (refsQuery.data?.local ?? [])
+        // GitReference.current is a boolean branch marker, not a React ref.
+        // eslint-disable-next-line react-hooks/refs
         .filter((gitRef) => !gitRef.current)
         .map((gitRef) => ({ value: gitRef.name, label: gitRef.name })),
     [refsQuery.data],

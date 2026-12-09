@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Alert, Loader, Text } from '@mantine/core';
 import { IconAlertCircle } from '@tabler/icons-react';
 import { Terminal } from '@xterm/xterm';
@@ -72,22 +72,26 @@ export function TerminalView({
   const termRef = useRef<Terminal | null>(null);
   const scheduleFitRef = useRef<() => void>(() => {});
   const activeRef = useRef(active);
-  activeRef.current = active;
   const [starting, setStarting] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const theme = useCodeTheme();
   const { t } = useI18n();
   const tRef = useRef(t);
-  tRef.current = t;
   const codeFontSize = useAppStore((state) => state.prefs?.codeFontSize);
   const uiFontSize = useAppStore((state) => state.prefs?.uiFontSize);
   const themeRef = useRef(theme);
-  themeRef.current = theme;
   const fontSize = codeFontSizePx(codeFontSize, uiFontSize);
   const fontSizeRef = useRef(fontSize);
-  fontSizeRef.current = fontSize;
   const callbacksRef = useRef({ onFailed, onTitleChange, onExited });
-  callbacksRef.current = { onFailed, onTitleChange, onExited };
+  // The external terminal callbacks need the latest committed values, without
+  // tearing down the live shell when preferences or handlers change.
+  useLayoutEffect(() => {
+    activeRef.current = active;
+    tRef.current = t;
+    themeRef.current = theme;
+    fontSizeRef.current = fontSize;
+    callbacksRef.current = { onFailed, onTitleChange, onExited };
+  }, [active, t, theme, fontSize, onFailed, onTitleChange, onExited]);
 
   useEffect(() => {
     const terminal = termRef.current;

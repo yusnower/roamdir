@@ -642,6 +642,8 @@
   "settingsPage.ignoredGlobsDesc": "Ein Glob pro Zeile, der gegen Ordnernamen oder Pfade abgeglichen wird.",
   "settingsPage.ignoredNames": "Ignorierte Ordnernamen",
   "settingsPage.ignoredNamesDesc": "Ein pro Zeile. Diese Ordner werden niemals abgesucht.",
+  "settingsPage.ignoredSystemNames": "Ignorierte Systemeinträge",
+  "settingsPage.ignoredSystemNamesDesc": "Datei- oder Ordnernamen, einer pro Zeile. * und ? sind Platzhalter. Entfernte Plattformvorgaben lassen die passenden Einträge wieder erscheinen.",
   "settingsPage.interfaceFont": "Schriftart der Oberfläche",
   "settingsPage.interfaceFontDesc": "Die Schriftart der Oberfläche und des Baumes. Sans-Serif, wie eine Editor-Seite.",
   "settingsPage.interfaceSize": "Schriftgröße der Oberfläche",

@@ -71,7 +71,7 @@ See the [full screenshot gallery](docs/INDEX.md#截图).
 
 ## Getting started
 
-Download an early test build from [GitHub Releases](https://github.com/yusnower/roamdir/releases). Version 0.0.3 was published before the rename, so its installers still use the DirDeck name.
+Download the [latest stable release](https://github.com/yusnower/roamdir/releases/latest), or see the [release history](https://github.com/yusnower/roamdir/releases). Version 0.0.3 was published before the rename, so its installers still use the DirDeck name.
 
 RoamDir can be built from source. Install Node.js, pnpm, Rust, Git and the system dependencies for your platform as described in the [build guide (Chinese)](docs/CONTRIBUTING.md).
 
@@ -105,7 +105,7 @@ After launching RoamDir:
 | Platform | Status |
 | --- | --- |
 | macOS | Verified, macOS 13 or newer |
-| Windows | Implemented, awaiting runtime verification |
+| Windows | x64; native drag-and-drop smoke-tested |
 | Linux | Implemented, awaiting runtime verification |
 
 Git 2.30 or newer is required for Git operations (2.40+ recommended). See the [build guide (Chinese)](docs/CONTRIBUTING.md#环境要求) for platform dependencies.

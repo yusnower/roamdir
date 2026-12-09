@@ -642,6 +642,8 @@
   "settingsPage.ignoredGlobsDesc": "One glob per line, matched against folder names or paths.",
   "settingsPage.ignoredNames": "Ignored folder names",
   "settingsPage.ignoredNamesDesc": "One per line. These folders are never scanned.",
+  "settingsPage.ignoredSystemNames": "Ignored system entries",
+  "settingsPage.ignoredSystemNamesDesc": "File or folder names, one per line. Use * or ? as wildcards. Remove a platform default to show matching entries again.",
   "settingsPage.interfaceFont": "Interface font",
   "settingsPage.interfaceFontDesc": "The font of the interface and the tree. Sans-serif, like an editor sidebar.",
   "settingsPage.interfaceSize": "Interface size",

@@ -642,6 +642,8 @@
   "settingsPage.ignoredGlobsDesc": "한 줄당 하나씩, 폴더 이름이나 경로와 일치",
   "settingsPage.ignoredNames": "제외할 폴더 이름",
   "settingsPage.ignoredNamesDesc": "한 줄당 하나씩. 이러한 폴더는 절대 스캔되지 않습니다",
+  "settingsPage.ignoredSystemNames": "무시할 시스템 항목",
+  "settingsPage.ignoredSystemNamesDesc": "파일 또는 폴더 이름을 한 줄에 하나씩 입력하세요. * 또는 ?를 와일드카드로 사용합니다. 기본값을 삭제하면 해당 항목이 다시 표시됩니다.",
   "settingsPage.interfaceFont": "인터페이스 글꼴",
   "settingsPage.interfaceFontDesc": "인터페이스 및 트리에서 사용되는 글꼴. 에디터 사이드바와 같은 무게 없는 글꼴",
   "settingsPage.interfaceSize": "인터페이스 글자 크기",

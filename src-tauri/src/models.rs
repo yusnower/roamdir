@@ -276,6 +276,10 @@ pub struct Preferences {
     pub git_path: Option<String>,
     pub ignore_names: Vec<String>,
     pub ignore_globs: Vec<String>,
+    /// Names (and wildcard patterns) of special files and folders. A missing legacy field is
+    /// initialized once; an explicitly saved empty list remains empty.
+    #[serde(default = "default_system_ignore_names")]
+    pub ignore_system_names: Vec<String>,
     pub watch_enabled: bool,
     pub refresh_interval_sec: u64,
     pub show_hidden: bool,
@@ -307,6 +311,7 @@ impl Default for Preferences {
             git_path: None,
             ignore_names: default_ignore_names(),
             ignore_globs: vec![],
+            ignore_system_names: default_system_ignore_names(),
             watch_enabled: true,
             refresh_interval_sec: 20,
             show_hidden: true,
@@ -375,6 +380,50 @@ pub fn min_ui_font_size() -> f64 {
 /// The largest interface text the window can show.
 pub fn max_ui_font_size() -> f64 {
     20.0
+}
+
+/// Finder metadata can be left on disks shared with other platforms, so
+/// retain the previous .DS_Store default everywhere while making it editable.
+pub fn default_system_ignore_names() -> Vec<String> {
+    default_system_ignore_names_for(std::env::consts::OS)
+}
+
+pub(crate) fn default_system_ignore_names_for(platform: &str) -> Vec<String> {
+    let platform_names: &[&str] = match platform {
+        "windows" => &[
+            "$RECYCLE.BIN",
+            "$WINDOWS.~TMP",
+            "$WINDOWS.~BT",
+            "$WINDOWS.~WS",
+            "$WinREAgent",
+            "Recovery",
+            "System Volume Information",
+            "DumpStack.log.tmp",
+            "DumpStack.log",
+            "pagefile.sys",
+            "hiberfil.sys",
+            "swapfile.sys",
+            "desktop.ini",
+            "Thumbs.db",
+            "Config.Msi",
+        ],
+        "macos" => &[
+            ".Trashes",
+            ".Spotlight-V100",
+            ".fseventsd",
+            ".TemporaryItems",
+            ".DocumentRevisions-V100",
+            ".VolumeIcon.icns",
+            ".AppleDouble",
+            "._*",
+        ],
+        "linux" => &["lost+found", ".directory", ".Trash-*"],
+        _ => &[],
+    };
+    std::iter::once(".DS_Store")
+        .chain(platform_names.iter().copied())
+        .map(str::to_owned)
+        .collect()
 }
 
 pub fn default_ignore_names() -> Vec<String> {

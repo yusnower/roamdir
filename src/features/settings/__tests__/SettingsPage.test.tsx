@@ -101,6 +101,7 @@ const PREFS: Preferences = {
   gitPath: null,
   ignoreNames: ['node_modules'],
   ignoreGlobs: [],
+  ignoreSystemNames: ['.DS_Store', '.Spotlight-V100'],
   watchEnabled: true,
   refreshIntervalSec: 20,
   showHidden: true,
@@ -171,6 +172,37 @@ describe('the settings page', () => {
     const save = await screen.findByRole('button', { name: /^save$/i });
     expect(save).toBeInTheDocument();
     expect(save).toBeDisabled();
+  });
+
+  it('displays and edits the system ignores independently of folder rules', async () => {
+    renderPage();
+
+    const input = await screen.findByLabelText('Ignored system entries');
+    expect(input).toHaveValue('.DS_Store\n.Spotlight-V100');
+    fireEvent.change(input, { target: { value: '.Spotlight-V100\ncustom.tmp' } });
+    fireEvent.click(screen.getByRole('button', { name: /^save$/i }));
+
+    await waitFor(() => expect(saveMock).toHaveBeenCalled());
+    expect(saveMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        ignoreSystemNames: ['.Spotlight-V100', 'custom.tmp'],
+        ignoreNames: ['node_modules'],
+      }),
+      true,
+    );
+  });
+
+  it('saves a deliberately empty list to restore all special names', async () => {
+    renderPage();
+    const input = await screen.findByLabelText('Ignored system entries');
+    fireEvent.change(input, { target: { value: '' } });
+    fireEvent.click(screen.getByRole('button', { name: /^save$/i }));
+    await waitFor(() =>
+      expect(saveMock).toHaveBeenCalledWith(
+        expect.objectContaining({ ignoreSystemNames: [] }),
+        true,
+      ),
+    );
   });
 
   it('enables the save button when a number is typed', async () => {

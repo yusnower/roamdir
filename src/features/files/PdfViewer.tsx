@@ -169,6 +169,9 @@ export function PdfViewer({
 
   // Load (and release) the document whenever the selected file changes.
   useEffect(() => {
+    // PDF.js owns the loading task; clear its previous document before starting
+    // the replacement task and guard all asynchronous completions on cleanup.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setPdfDocument(null);
     setPage(null);
     setDocumentError(null);
@@ -236,6 +239,8 @@ export function PdfViewer({
   // and the measured width of the pane.
   useEffect(() => {
     if (!pdfDocument) {
+      // A released PDF.js document must not leave a stale page displayed.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setPage(null);
       return;
     }

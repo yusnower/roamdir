@@ -2,6 +2,7 @@ use crate::app_state::AppState;
 use crate::error::{AppError, AppResult};
 use crate::git::display_path;
 use crate::models::{FsChangedEvent, Preferences};
+use crate::scan::{ignore_name_key, IgnoreMatcher};
 use notify::{Event, RecommendedWatcher, RecursiveMode, Watcher};
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
@@ -28,12 +29,15 @@ pub struct WatcherHandle {
     pub root_id: String,
     root_path: PathBuf,
     ignore_names: Vec<String>,
+    ignore_system_names: Vec<String>,
     stop: Arc<AtomicBool>,
 }
 
 impl WatcherHandle {
     pub fn matches(&self, root_id: &str, prefs: &Preferences) -> bool {
-        self.root_id == root_id && self.ignore_names == prefs.ignore_names
+        self.root_id == root_id
+            && self.ignore_names == prefs.ignore_names
+            && self.ignore_system_names == prefs.ignore_system_names
     }
 }
 
@@ -44,30 +48,26 @@ impl Drop for WatcherHandle {
     }
 }
 
-fn ignored_components(prefs: &Preferences) -> HashSet<String> {
-    let mut set: HashSet<String> = prefs.ignore_names.iter().cloned().collect();
-    set.insert("node_modules".into());
-    set
-}
-
-fn is_relevant(path: &Path, root: &Path, ignored: &HashSet<String>) -> bool {
+fn is_relevant(path: &Path, root: &Path, ignored: &IgnoreMatcher) -> bool {
     let relative = path.strip_prefix(root).unwrap_or(path);
     let components: Vec<String> = relative
         .components()
         .map(|c| c.as_os_str().to_string_lossy().into_owned())
         .collect();
     for (index, component) in components.iter().enumerate() {
-        if component == ".git" {
+        let key = ignore_name_key(component, cfg!(windows));
+        if key == ".git" {
             if let Some(next) = components.get(index + 1) {
                 if matches!(next.as_str(), "objects" | "logs" | "lfs") {
                     return false;
                 }
             }
         }
-        if ignored.contains(component) {
+        if ignored.ignored_watch_component(component) {
             return false;
         }
-        if component == ".DS_Store" || component.ends_with(".tmp") || component.ends_with(".swp") {
+        // Ignore transient editor events independently of visibility rules.
+        if component.ends_with(".tmp") || component.ends_with(".swp") {
             return false;
         }
     }
@@ -81,7 +81,7 @@ pub fn start(
     prefs: &Preferences,
 ) -> AppResult<WatcherHandle> {
     let root = root_path.to_path_buf();
-    let ignored = Arc::new(ignored_components(prefs));
+    let ignored = Arc::new(IgnoreMatcher::new(prefs));
     let (tx, rx) = mpsc::channel::<Event>();
 
     let callback_root = root.clone();
@@ -180,6 +180,43 @@ pub fn start(
         root_id: root_id.to_string(),
         root_path: root,
         ignore_names: prefs.ignore_names.clone(),
+        ignore_system_names: prefs.ignore_system_names.clone(),
         stop,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn special_name_edits_are_reflected_in_watch_filter() {
+        let mut prefs = Preferences {
+            ignore_system_names: vec![".DS_Store".into(), "HiddenFolder".into(), "._*".into()],
+            ..Preferences::default()
+        };
+        let root = Path::new("root");
+        let names = IgnoreMatcher::new(&prefs);
+        assert!(!is_relevant(&root.join(".DS_Store"), root, &names));
+        assert!(!is_relevant(&root.join("._test"), root, &names));
+        assert!(!is_relevant(
+            &root.join("HiddenFolder").join("child"),
+            root,
+            &names
+        ));
+        prefs.ignore_system_names.clear();
+        let names = IgnoreMatcher::new(&prefs);
+        assert!(is_relevant(&root.join(".DS_Store"), root, &names));
+        assert!(is_relevant(&root.join("._test"), root, &names));
+        assert!(is_relevant(
+            &root.join("HiddenFolder").join("child"),
+            root,
+            &names
+        ));
+        assert!(!is_relevant(
+            &root.join(".git").join("objects").join("abc"),
+            root,
+            &names
+        ));
+    }
 }

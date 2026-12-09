@@ -202,6 +202,56 @@ pub async fn file_drag_viewport_origin(webview: tauri::Webview) -> AppResult<[f6
         .ok_or_else(|| AppError::new("drag_failed", "Drag window is unavailable"))
 }
 
+/// WebView2's native message channel does not depend on Tauri's queued drag
+/// events, which are held until the OLE modal loop returns. Feedback is
+/// optional and can never prevent or change the actual native drag operation.
+#[cfg(windows)]
+fn windows_drag_feedback(
+    native: tauri::webview::PlatformWebview,
+    session_id: u64,
+) -> Option<Box<dyn Fn(drag::CursorPosition)>> {
+    use std::cell::Cell;
+    use windows_core::HSTRING;
+    use windows_sys::Win32::{Foundation::POINT, Graphics::Gdi::ScreenToClient};
+    let controller = native.controller();
+    let core = unsafe { controller.CoreWebView2().ok()? };
+    let mut parent = Default::default();
+    let mut bounds = Default::default();
+    unsafe {
+        controller.ParentWindow(&mut parent).ok()?;
+        controller.Bounds(&mut bounds).ok()?;
+    }
+    if parent.0.is_null() {
+        return None;
+    }
+    let last = Cell::new(None);
+    Some(Box::new(move |position| {
+        let mut point = POINT {
+            x: position.x,
+            y: position.y,
+        };
+        // The native drag image can itself be a transient overlapping
+        // window, so use the WebView client rectangle rather than a HWND hit.
+        // This checks only visual feedback; Tauri still validates actual drops.
+        let coords = if unsafe { ScreenToClient(parent.0, &mut point) } != 0 {
+            let x = point.x - bounds.left;
+            let y = point.y - bounds.top;
+            (x >= 0 && y >= 0 && x < bounds.right - bounds.left && y < bounds.bottom - bounds.top)
+                .then_some((x, y))
+        } else {
+            None
+        };
+        if last.replace(coords) == coords {
+            return;
+        }
+        let message = serde_json::json!({
+            "roamdirDragFeedback": session_id,
+            "position": coords.map(|(x, y)| serde_json::json!({ "x": x, "y": y })),
+        });
+        let _ = unsafe { core.PostWebMessageAsJson(&HSTRING::from(message.to_string())) };
+    }))
+}
+
 /// Start a real OS file drag. The raw drag crate is called behind RoamDir's
 /// path scope check, so the webview cannot drag arbitrary filesystem paths.
 #[tauri::command]
@@ -209,6 +259,7 @@ pub async fn start_file_drag(
     state: State<'_, AppState>,
     app: AppHandle,
     window: Window,
+    _webview: tauri::Webview,
     path: String,
     preview: String,
     session_id: u64,
@@ -234,6 +285,28 @@ pub async fn start_file_drag(
     let (sender, mut receiver) = tauri::async_runtime::channel(1);
     let callback_app = app.clone();
     let label = window.label().to_owned();
+    // Keep native OLE drag initialization on the original UI thread. Moving
+    // DoDragDrop to a separate STA breaks button capture and can strand drags.
+    #[cfg(windows)]
+    _webview
+        .with_webview(move |native| {
+            let feedback = windows_drag_feedback(native, session_id);
+            let ended = move |_, _| {
+                let _ = callback_app.emit_to(label.as_str(), "dirdeck:file-drag-ended", session_id);
+            };
+            let result = drag::start_drag_with_feedback(
+                &window,
+                drag::DragItem::Files(vec![source]),
+                preview,
+                ended,
+                drag::Options::default(),
+                feedback,
+            )
+            .map_err(|error| error.to_string());
+            let _ = sender.try_send(result);
+        })
+        .map_err(|error| AppError::new("drag_failed", error.to_string()))?;
+    #[cfg(not(windows))]
     app.run_on_main_thread(move || {
         let ended = move |_, _| {
             let _ = callback_app.emit_to(label.as_str(), "dirdeck:file-drag-ended", session_id);

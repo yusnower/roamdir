@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Alert, Button, Checkbox, Group, Loader, Modal, Stack, Text } from '@mantine/core';
 import { IconAlertTriangle, IconTrash } from '@tabler/icons-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -56,7 +56,11 @@ export function DeleteEntryDialog({
   const isWorktree = node?.kind === 'worktree' && !node.isSymlink;
   const { t } = useI18n();
   const [forceDelete, setForceDelete] = useState(false);
-  useEffect(() => setForceDelete(false), [node?.path]);
+  const [previousPath, setPreviousPath] = useState(node?.path);
+  if (previousPath !== node?.path) {
+    setPreviousPath(node?.path);
+    setForceDelete(false);
+  }
 
   const operation = useGitOperation({ inPlaceFor: ['unlock_worktree'] });
 
