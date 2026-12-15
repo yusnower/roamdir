@@ -1,6 +1,7 @@
 import { Box, Group, Loader, Stack, Text, Tooltip } from '@mantine/core';
-import { IconAlertTriangle, IconGitBranch, IconTerminal2 } from '@tabler/icons-react';
+import { IconAlertTriangle, IconGitBranch } from '@tabler/icons-react';
 import { useAppStore } from '@/stores/app-store';
+import { TerminalIcon } from '@/components/TerminalIcon';
 import { formatDuration } from '@/lib/format';
 import { useI18n, type MessageId } from '@/lib/i18n';
 import type { ScanIssue } from '@/lib/types';
@@ -138,7 +139,7 @@ export function StatusBar() {
             <span className="dd-footer-divider" aria-hidden="true" />
             <Tooltip label={t(messages.terminalTooltip)}>
               <Group gap={3} wrap="nowrap">
-                <IconTerminal2 size={10} />
+                <TerminalIcon size={10} />
                 <Text span size="10.5px">
                   {t(messages.terminalLabel)}
                 </Text>

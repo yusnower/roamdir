@@ -9,7 +9,7 @@ import { errorMessage, ipc } from '@/lib/ipc';
 import { openUrl } from '@/lib/actions';
 import { useI18n } from '@/lib/i18n';
 import { useCodeTheme } from '@/themes';
-import { codeFontSizePx } from '@/lib/fonts';
+import { codeFontSizeValue } from '@/lib/fonts';
 import { useAppStore } from '@/stores/app-store';
 import { TERMINAL_FONT_FAMILY, terminalTheme } from './terminal-theme';
 import { createTerminalInput } from './terminal-input';
@@ -78,9 +78,13 @@ export function TerminalView({
   const { t } = useI18n();
   const tRef = useRef(t);
   const codeFontSize = useAppStore((state) => state.prefs?.codeFontSize);
-  const uiFontSize = useAppStore((state) => state.prefs?.uiFontSize);
   const themeRef = useRef(theme);
-  const fontSize = codeFontSizePx(codeFontSize, uiFontSize);
+  // The terminal host counter-zooms the interface scale (see global.css), so
+  // the terminal renders at a 1:1 scale and must use the chosen code size
+  // directly. With a CSS zoom ancestor, xterm measures cells on an unscaled
+  // canvas but hit-tests mouse positions through getBoundingClientRect, which
+  // shifts text selection by the zoom factor.
+  const fontSize = codeFontSizeValue(codeFontSize);
   const fontSizeRef = useRef(fontSize);
   const callbacksRef = useRef({ onFailed, onTitleChange, onExited });
   // The external terminal callbacks need the latest committed values, without

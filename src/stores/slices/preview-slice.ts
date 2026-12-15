@@ -1,4 +1,5 @@
 import {
+  createFolderView,
   navigateFolderView,
   pruneFolderViews,
   selectFolderEntry,
@@ -38,6 +39,8 @@ export function previewNodes(
 export const createPreviewSlice: SliceCreator<PreviewSlice> = (set, get) => ({
   previewTabs: EMPTY_PREVIEW_TABS,
   folderViews: {},
+  folderSearch: {},
+  previewReturn: null,
 
   openPreviewTab: (path) =>
     set((state) => {
@@ -46,6 +49,41 @@ export const createPreviewSlice: SliceCreator<PreviewSlice> = (set, get) => ({
         previewTabs,
         folderViews: pruneFolderViews(state.folderViews, previewTabPaths(previewTabs)),
       };
+    }),
+
+  openFilePreviewFromFolder: (tabPath, filePath) =>
+    set((state) => {
+      const previewTabs = openPreview(state.previewTabs, filePath);
+      return {
+        previewTabs,
+        folderViews: pruneFolderViews(state.folderViews, previewTabPaths(previewTabs)),
+        previewReturn: {
+          folderPath: tabPath,
+          filePath,
+          folderView: state.folderViews[tabPath] ?? createFolderView(tabPath),
+        },
+      };
+    }),
+
+  returnToFolderPreview: () =>
+    set((state) => {
+      const target = state.previewReturn;
+      if (!target) return state;
+      const previewTabs = openPreview(state.previewTabs, target.folderPath);
+      const folderViews = {
+        ...pruneFolderViews(state.folderViews, previewTabPaths(previewTabs)),
+        [target.folderPath]: target.folderView,
+      };
+      return { previewTabs, folderViews, previewReturn: null };
+    }),
+
+  setFolderSearch: (tabPath, query) =>
+    set((state) => {
+      if ((state.folderSearch[tabPath] ?? '') === query) return state;
+      const folderSearch = { ...state.folderSearch };
+      if (query) folderSearch[tabPath] = query;
+      else delete folderSearch[tabPath];
+      return { folderSearch };
     }),
 
   togglePreviewTabPin: (path) =>

@@ -1,10 +1,13 @@
 import { lazy, Suspense, useMemo, useState, type ReactNode } from 'react';
-import { Badge, Group, Text } from '@mantine/core';
+import { ActionIcon, Badge, Group, Text, Tooltip } from '@mantine/core';
 import { useQuery } from '@tanstack/react-query';
+import { IconArrowLeft, IconChevronRight } from '@tabler/icons-react';
 import type { DirEntry } from '@/lib/types';
 import { useI18n, type MessageId } from '@/lib/i18n';
 import { errorMessage, ipc } from '@/lib/ipc';
 import { previewKindForPath, hasSourceView } from '@/lib/preview';
+import { buildBreadcrumbs, isPathInside } from '@/lib/paths';
+import { useAppStore } from '@/stores/app-store';
 import { LazyFallback } from '@/components/LazyFallback';
 import { armFileDrag, continueFileDrag, disarmFileDrag } from '@/features/tree/file-drag';
 
@@ -30,10 +33,36 @@ const messages = {
   fileBadge: 'fileDetailPanel.fileBadge',
   symlinkBadge: 'fileDetailPanel.symlinkBadge',
   loadingPreview: 'fileDetailPanel.loadingPreview',
+  back: 'folderDetailPanel.back',
+  breadcrumbs: 'folderDetailPanel.breadcrumbs',
 } satisfies Record<string, MessageId>;
 
-export function FileDetailPanel({ node }: { node: DirEntry }) {
+export function FileDetailPanel({
+  node,
+  onBack,
+  embedded = false,
+}: {
+  node: DirEntry;
+  onBack?: () => void;
+  embedded?: boolean;
+}) {
   const { t } = useI18n();
+  const ownerRoot = useAppStore((state) =>
+    state.roots.reduce<(typeof state.roots)[number] | undefined>(
+      (owner, root) =>
+        isPathInside(node.path, root.path) && (!owner || owner.path.length < root.path.length)
+          ? root
+          : owner,
+      undefined,
+    ),
+  );
+  const rootPath = ownerRoot?.path;
+  const rootName = useAppStore((state) => (rootPath ? state.nodes[rootPath]?.name : undefined));
+  const openPreviewTab = useAppStore((state) => state.openPreviewTab);
+  const breadcrumbs = useMemo(
+    () => buildBreadcrumbs(node.path, rootPath, rootName),
+    [node.path, rootPath, rootName],
+  );
   const kind = useMemo(() => previewKindForPath(node.path), [node.path]);
   // A new file starts in its rendered view; the source toggle is a per-file
   // choice rather than a global preference. Keeping the path with the state
@@ -166,6 +195,60 @@ export function FileDetailPanel({ node }: { node: DirEntry }) {
           </Badge>
         </Group>
       </div>
+
+      {!embedded && (
+        <div
+          className="dd-folder-toolbar dd-file-toolbar"
+          role="navigation"
+          aria-label={t(messages.breadcrumbs)}
+        >
+          <Tooltip label={t(messages.back)}>
+            <ActionIcon
+              size={22}
+              variant="subtle"
+              aria-label={t(messages.back)}
+              disabled={!onBack}
+              onClick={onBack}
+            >
+              <IconArrowLeft size={13} />
+            </ActionIcon>
+          </Tooltip>
+          <span className="dd-toolbar-divider" aria-hidden="true" />
+          <div className="dd-folder-breadcrumbs" aria-label={t(messages.breadcrumbs)}>
+            {breadcrumbs.map((segment, index) => {
+              const isCurrent = index === breadcrumbs.length - 1;
+              return (
+                <Group key={segment.path} gap={2} wrap="nowrap" style={{ flex: '0 0 auto' }}>
+                  {index > 0 && (
+                    <span className="dd-breadcrumb-sep" aria-hidden="true">
+                      <IconChevronRight size={11} />
+                    </span>
+                  )}
+                  {isCurrent ? (
+                    <span
+                      className="dd-breadcrumb-item"
+                      data-current="true"
+                      aria-current="location"
+                      title={segment.path}
+                    >
+                      {segment.name}
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      className="dd-breadcrumb-item"
+                      title={segment.path}
+                      onClick={() => openPreviewTab(segment.path)}
+                    >
+                      {segment.name}
+                    </button>
+                  )}
+                </Group>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       <Suspense fallback={<LazyFallback label={t(messages.loadingPreview)} />}>{viewer}</Suspense>
     </div>

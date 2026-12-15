@@ -1,17 +1,19 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MantineProvider } from '@mantine/core';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { DirEntry, GitStatus, ScanSummary } from '@/lib/types';
 
-const { ipcMock, actionsMock, virtualWindow, scrollToIndex } = vi.hoisted(() => ({
+const { ipcMock, actionsMock, virtualWindow, scrollToIndex, scrollToOffset } = vi.hoisted(() => ({
   virtualWindow: { limit: Infinity },
   scrollToIndex: vi.fn(),
+  scrollToOffset: vi.fn(),
   ipcMock: {
     listDir: vi.fn(),
     getGitStatuses: vi.fn(),
   },
   actionsMock: {
+    copyName: vi.fn(),
     copyPath: vi.fn(),
     openFile: vi.fn(),
     revealPath: vi.fn(),
@@ -41,6 +43,7 @@ vi.mock('@tanstack/react-virtual', () => ({
       })),
     measure: () => undefined,
     scrollToIndex,
+    scrollToOffset,
   }),
 }));
 
@@ -144,6 +147,18 @@ describe('FolderDetailPanel', () => {
     expect(name.startsWith(first + continuation)).toBe(true);
     expect(suffix).toMatch(/\.zip$/);
     expect(name.endsWith(suffix)).toBe(true);
+  });
+
+  it('filters the current folder entries with the folder search query', async () => {
+    ipcMock.listDir.mockResolvedValue([
+      entry('/root/plain/alpha.md', { kind: 'file' }),
+      entry('/root/plain/beta.txt', { kind: 'file' }),
+    ]);
+    renderFolder('/root/plain');
+    await screen.findByRole('option', { name: /alpha\.md/ });
+    act(() => useAppStore.getState().setFolderSearch('/root/plain', 'alpha'));
+    await waitFor(() => expect(screen.queryByRole('option', { name: /beta\.txt/ })).toBeNull());
+    expect(screen.getByRole('option', { name: /alpha\.md/ })).toBeInTheDocument();
   });
 
   it('renders only visible grid rows and navigates by the measured column count', async () => {
@@ -321,6 +336,32 @@ describe('FolderDetailPanel', () => {
     expect(listOrder()).toEqual(['zeta', 'alpha', 'z.txt', 'a.txt']);
     fireEvent.click(screen.getByRole('button', { name: 'Name' }));
     expect(listOrder()).toEqual(['alpha', 'zeta', 'a.txt', 'z.txt']);
+  });
+
+  it('offers Copy name in the entry context menu', async () => {
+    const file = entry('/root/plain/notes.txt', { kind: 'file' });
+    ipcMock.listDir.mockResolvedValue([file]);
+    renderFolder('/root/plain');
+
+    const option = await screen.findByRole('option', { name: /notes\.txt/ });
+    fireEvent.contextMenu(option);
+    const item = await screen.findByRole('menuitem', { name: 'Copy name' });
+    fireEvent.click(item);
+
+    expect(actionsMock.copyName).toHaveBeenCalledWith('notes.txt');
+  });
+
+  it('resets the virtualizer scroll offset when entering another folder', async () => {
+    const sub = entry('/root/plain/sub', { hasChildren: true });
+    ipcMock.listDir.mockImplementation(async (dir: string) => (dir === '/root/plain' ? [sub] : []));
+    renderFolder('/root/plain');
+
+    const option = await screen.findByRole('option', { name: /sub/ });
+    scrollToOffset.mockClear();
+    fireEvent.doubleClick(option);
+
+    await waitFor(() => expect(scrollToOffset).toHaveBeenCalledWith(0));
+    expect(useAppStore.getState().folderViews['/root/plain']?.currentPath).toBe('/root/plain/sub');
   });
 
   it('shows empty state for empty folders and broken Git alert for broken entries', async () => {

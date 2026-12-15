@@ -58,11 +58,11 @@ import {
   IconPhoto,
   IconSettings,
   IconTable,
-  IconTerminal2,
   IconTool,
   IconTypography,
 } from '@tabler/icons-react';
 import { fileExtension } from '@/lib/format';
+import { TerminalIcon } from './TerminalIcon';
 import { useThemedFileIcon } from './ThemedIcon';
 
 type IconComponent = ComponentType<{
@@ -133,7 +133,7 @@ const JSON = icon(IconBraces, '#d4a900', 'JSON');
 const YAML = badge('Y', '#cb171e', 'YAML');
 const TOML = badge('T', '#9c4221', 'TOML');
 const XML = badge('X', '#e37933', 'XML');
-const SHELL = icon(IconTerminal2, '#4eaa25', 'Shell');
+const SHELL = icon(TerminalIcon, '#4eaa25', 'Shell');
 const SQL = icon(IconDatabase, '#00758f', 'SQL');
 const MAKE = icon(IconTool, '#d35400', 'Make');
 const CMAKE = badge('CM', '#064f8c', 'CMake');

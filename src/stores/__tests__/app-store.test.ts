@@ -689,6 +689,32 @@ describe('folder views and locatePathInTree', () => {
     expect(useAppStore.getState().folderViews['/root/b']).toBeUndefined();
   });
 
+  it('restores the folder view when returning from a file preview opened from that folder', () => {
+    useAppStore.getState().selectPath('/root/a');
+    useAppStore.getState().browseFolderInTab('/root/a', '/root/a/sub');
+    useAppStore.getState().selectFolderEntryInTab('/root/a', '/root/a/sub/file.md');
+    useAppStore.getState().openFilePreviewFromFolder('/root/a', '/root/a/sub/file.md');
+
+    expect(useAppStore.getState().previewTabs.active).toBe('/root/a/sub/file.md');
+    expect(useAppStore.getState().folderViews['/root/a']).toBeUndefined();
+
+    useAppStore.getState().returnToFolderPreview();
+    const state = useAppStore.getState();
+    expect(state.previewTabs.active).toBe('/root/a');
+    expect(state.folderViews['/root/a']).toMatchObject({
+      currentPath: '/root/a/sub',
+      selectedEntryPath: '/root/a/sub/file.md',
+    });
+  });
+
+  it('keeps folder search queries per folder tab', () => {
+    useAppStore.getState().setFolderSearch('/root/a', 'read');
+    useAppStore.getState().setFolderSearch('/root/b', 'ts');
+    expect(useAppStore.getState().folderSearch).toEqual({ '/root/a': 'read', '/root/b': 'ts' });
+    useAppStore.getState().setFolderSearch('/root/a', '');
+    expect(useAppStore.getState().folderSearch).toEqual({ '/root/b': 'ts' });
+  });
+
   it('reconciles folderViews when removeNode drops a browsed path', () => {
     useAppStore.setState({
       nodes: {

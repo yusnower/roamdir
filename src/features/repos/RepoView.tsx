@@ -9,7 +9,6 @@ import {
   IconLink,
   IconLock,
   IconRefresh,
-  IconTerminal2,
 } from '@tabler/icons-react';
 import { useI18n } from '@/lib/i18n';
 import { useAppStore } from '@/stores/app-store';
@@ -19,6 +18,7 @@ import { copyPath, revealPath } from '@/lib/actions';
 import type { GitStatus, RepoFamily, WorktreeInfo } from '@/lib/types';
 import { EmptyState } from '@/components/EmptyState';
 import { FileManagerIcon } from '@/components/FileManagerIcon';
+import { TerminalIcon } from '@/components/TerminalIcon';
 import { AheadBehind, DirtyDot } from '@/components/Badges';
 
 const EMPTY_STATUSES: Record<string, GitStatus> = {};
@@ -195,7 +195,7 @@ function WorktreeRow({ worktree }: { worktree: WorktreeInfo }) {
                 aria-label={t(messages.openWorktreeInTerminalAria)}
                 onClick={() => openTerminalAt(worktree.path)}
               >
-                <IconTerminal2 size={12} />
+                <TerminalIcon size={13} />
               </ActionIcon>
             </Tooltip>
           </>

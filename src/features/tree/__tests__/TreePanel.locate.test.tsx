@@ -4,13 +4,14 @@ import { MantineProvider } from '@mantine/core';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { DirEntry, ScanSummary } from '@/lib/types';
 
-const { ipcMock, scrollToIndexMock } = vi.hoisted(() => ({
+const { ipcMock, scrollToIndexMock, scrollToOffsetMock } = vi.hoisted(() => ({
   ipcMock: {
     listDir: vi.fn(),
     getGitStatuses: vi.fn(),
     listOpenWithApps: vi.fn(),
   },
   scrollToIndexMock: vi.fn(),
+  scrollToOffsetMock: vi.fn(),
 }));
 
 vi.mock('@/lib/ipc', async (importOriginal) => {
@@ -30,6 +31,7 @@ vi.mock('@tanstack/react-virtual', () => ({
       })),
     measure: () => undefined,
     scrollToIndex: scrollToIndexMock,
+    scrollToOffset: scrollToOffsetMock,
   }),
 }));
 
@@ -134,6 +136,25 @@ describe('TreePanel locate button', () => {
     expect(useAppStore.getState().expanded['/root/a/b']).toBe(true);
     expect(scrollToIndexMock).toHaveBeenCalledWith(2, { align: 'center' });
     expect(locateBtn).not.toHaveAttribute('data-diverged');
+  });
+
+  it('resets the virtualizer offset when the active root changes', async () => {
+    renderTree();
+    expect(scrollToOffsetMock).not.toHaveBeenCalled();
+
+    act(() => {
+      useAppStore.setState({
+        scan: scanSummary('/other'),
+        nodes: { '/other': entry('/other', { name: 'Other', hasChildren: true }) },
+        children: {},
+        expanded: { '/other': true },
+        selectedPath: '/other',
+        selectedPaths: ['/other'],
+        selectionAnchor: '/other',
+      });
+    });
+
+    await waitFor(() => expect(scrollToOffsetMock).toHaveBeenCalledWith(0));
   });
 
   it('focuses the child directory currently selected inside the right folder view', async () => {

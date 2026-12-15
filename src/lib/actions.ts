@@ -19,6 +19,7 @@ const messages: Record<string, MessageId> = {
   copyFailed: 'actions.copyFailed',
   pathCopied: 'actions.pathCopied',
   copyPathFailed: 'actions.copyPathFailed',
+  nameCopied: 'actions.nameCopied',
 };
 
 export async function pickAndAddRoot() {
@@ -111,6 +112,11 @@ export async function copyText(text: string, label = t(messages.copiedToClipboar
       reportError(t(messages.copyFailed), error);
     }
   }
+}
+
+/** Copy one file or folder name (without its directory). */
+export async function copyName(name: string) {
+  await copyText(name, t(messages.nameCopied));
 }
 
 export async function copyPath(path: string) {

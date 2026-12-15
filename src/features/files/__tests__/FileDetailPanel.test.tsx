@@ -101,11 +101,20 @@ function SetLocale({ locale }: { locale: Locale }) {
   return null;
 }
 
-function renderPanel(props: { node?: DirEntry } = {}, locale: Locale | null = null) {
+function renderPanel(
+  props: { node?: DirEntry; onBack?: () => void; embedded?: boolean } = {},
+  locale: Locale | null = null,
+) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false, gcTime: 0 } },
   });
-  const panel = <FileDetailPanel node={props.node ?? fileNode} />;
+  const panel = (
+    <FileDetailPanel
+      node={props.node ?? fileNode}
+      onBack={props.onBack}
+      embedded={props.embedded}
+    />
+  );
   return render(
     <MantineProvider>
       <QueryClientProvider client={client}>
@@ -155,6 +164,22 @@ describe('FileDetailPanel', () => {
     expect(container.querySelector('.dd-file-meta-strip')).toBeNull();
     expect(screen.queryByText('.rs')).toBeNull();
     expect(screen.queryByText('Read-only')).toBeNull();
+  });
+
+  it('renders the preview toolbar with a back action and path breadcrumbs', () => {
+    const onBack = vi.fn();
+    const { container } = renderPanel({ onBack });
+    const bar = container.querySelector('.dd-file-toolbar') as HTMLElement;
+    expect(bar).toBeTruthy();
+    fireEvent.click(within(bar).getByRole('button', { name: 'Back' }));
+    expect(onBack).toHaveBeenCalledTimes(1);
+    expect(bar.querySelector('[aria-label="Sort by"]')).toBeNull();
+    expect(container.querySelector('.dd-folder-columns')).toBeNull();
+  });
+
+  it('hides the preview toolbar when embedded beside a folder', () => {
+    const { container } = renderPanel({ embedded: true });
+    expect(container.querySelector('.dd-file-toolbar')).toBeNull();
   });
 
   it('loads the viewer lazily and renders the preview toolbar', async () => {

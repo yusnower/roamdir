@@ -9,9 +9,19 @@ const ipcMock = vi.hoisted(() => ({
   listThemes: vi.fn(),
 }));
 
+const actionsMock = vi.hoisted(() => ({
+  copyName: vi.fn(),
+  copyPath: vi.fn(),
+}));
+
 vi.mock('@/lib/ipc', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/lib/ipc')>();
   return { ...actual, ipc: { ...actual.ipc, ...ipcMock } };
+});
+
+vi.mock('@/lib/actions', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/actions')>();
+  return { ...actual, ...actionsMock };
 });
 
 vi.mock('@tanstack/react-virtual', () => ({
@@ -26,6 +36,7 @@ vi.mock('@tanstack/react-virtual', () => ({
       })),
     measure: () => undefined,
     scrollToIndex: () => undefined,
+    scrollToOffset: () => undefined,
   }),
 }));
 
@@ -149,13 +160,14 @@ describe('TreePanel context menu', () => {
       'Rename…',
       'Copy',
       'Copy path',
+      'Copy name',
       'Move to Trash…',
     ]);
     expect(within(menu).queryByText('Force delete…')).not.toBeInTheDocument();
     expect(actionGroups(menu)).toEqual([
       ['New folder…', 'Reveal in file manager'],
       ['Open Terminal Here', 'Open with'],
-      ['Rename…', 'Copy', 'Copy path'],
+      ['Rename…', 'Copy', 'Copy path', 'Copy name'],
       ['Move to Trash…'],
     ]);
     expectNoStrayDividers(menu);
@@ -183,12 +195,13 @@ describe('TreePanel context menu', () => {
       'Rename…',
       'Copy',
       'Copy path',
+      'Copy name',
       'Move to Trash…',
     ]);
     expect(actionGroups(menu)).toEqual([
       ['Reveal in file manager'],
       ['Open Terminal in Parent Folder', 'Open with'],
-      ['Rename…', 'Copy', 'Copy path'],
+      ['Rename…', 'Copy', 'Copy path', 'Copy name'],
       ['Move to Trash…'],
     ]);
     expectNoStrayDividers(menu);
@@ -203,10 +216,13 @@ describe('TreePanel context menu', () => {
     expect(actionGroups(menu)).toEqual([
       ['Reveal in file manager'],
       ['Open Terminal Here', 'Open with'],
-      ['Copy paths'],
+      ['Copy paths', 'Copy names'],
       ['Remove 2 selected…'],
     ]);
     expectNoStrayDividers(menu);
+
+    fireEvent.click(within(menu).getByRole('menuitem', { name: 'Copy names', hidden: true }));
+    expect(actionsMock.copyName).toHaveBeenCalledWith('repo\nreadme.md');
   });
 
   it('does not leave an empty deletion group for the registered root', async () => {
@@ -217,7 +233,7 @@ describe('TreePanel context menu', () => {
     expect(actionGroups(menu)).toEqual([
       ['New folder…', 'Reveal in file manager'],
       ['Open Terminal Here', 'Open with'],
-      ['Copy path'],
+      ['Copy path', 'Copy name'],
     ]);
     expectNoStrayDividers(menu);
   });

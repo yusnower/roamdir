@@ -14,6 +14,7 @@ import {
   Stack,
   Tabs,
   Text,
+  TextInput,
   Tooltip,
 } from '@mantine/core';
 import {
@@ -25,7 +26,8 @@ import {
   IconFolderOpen,
   IconLink,
   IconRefresh,
-  IconTerminal2,
+  IconSearch,
+  IconX,
 } from '@tabler/icons-react';
 import type { ReactNode } from 'react';
 import { useAppStore } from '@/stores/app-store';
@@ -36,6 +38,7 @@ import { formatRelative, formatTimestamp, kindColor, kindLabel, shortHash } from
 import { copyPath, openFile, revealPath } from '@/lib/actions';
 import { dirname } from '@/lib/paths';
 import { FileManagerIcon } from '@/components/FileManagerIcon';
+import { TerminalIcon } from '@/components/TerminalIcon';
 import { AheadBehind, BranchBadge, WorktreeCountBadge } from '@/components/Badges';
 import { EmptyState } from '@/components/EmptyState';
 import { LazyFallback } from '@/components/LazyFallback';
@@ -125,6 +128,8 @@ const messages = {
   loadingLog: 'detailPanel.loadingLog',
   loadingBranches: 'detailPanel.loadingBranches',
   loadingStash: 'detailPanel.loadingStash',
+  searchFolder: 'folderDetailPanel.searchPlaceholder',
+  clearSearch: 'appHeader.clearFilterAria',
 } as const;
 
 function Stat({ label, children }: { label: string; children: ReactNode }) {
@@ -152,6 +157,8 @@ function DetailActions({ path }: { path: string | null }) {
   const effectiveNode = useAppStore((state) =>
     effectivePath ? state.nodes[effectivePath] : undefined,
   );
+  const folderSearch = useAppStore((state) => (path ? (state.folderSearch[path] ?? '') : ''));
+  const setFolderSearch = useAppStore((state) => state.setFolderSearch);
   const queryClient = useQueryClient();
   const openTerminalAt = useAppStore((state) => state.openTerminalAt);
   const loadDir = useAppStore((state) => state.loadDir);
@@ -176,6 +183,34 @@ function DetailActions({ path }: { path: string | null }) {
           </ActionIcon>
         </Tooltip>
       )}
+      {isFolderTab && path && (
+        <TextInput
+          className="dd-folder-search"
+          size="xs"
+          value={folderSearch}
+          placeholder={t(messages.searchFolder)}
+          aria-label={t(messages.searchFolder)}
+          leftSection={<IconSearch size={12} />}
+          rightSectionPointerEvents="all"
+          rightSection={
+            folderSearch ? (
+              <ActionIcon
+                size={16}
+                aria-label={t(messages.clearSearch)}
+                onClick={() => setFolderSearch(path, '')}
+              >
+                <IconX size={10} />
+              </ActionIcon>
+            ) : null
+          }
+          onChange={(event) => setFolderSearch(path, event.currentTarget.value)}
+          onKeyDown={(event) => {
+            if (event.key !== 'Escape' || !folderSearch) return;
+            event.stopPropagation();
+            setFolderSearch(path, '');
+          }}
+        />
+      )}
       <Tooltip label={t(messages.reveal)}>
         <ActionIcon
           size={22}
@@ -185,6 +220,15 @@ function DetailActions({ path }: { path: string | null }) {
           <FileManagerIcon platform={platform} size={13} />
         </ActionIcon>
       </Tooltip>
+      <Tooltip label={isFile ? t(messages.openParentInTerminal) : t(messages.openInTerminal)}>
+        <ActionIcon
+          size={22}
+          aria-label={t(messages.openInTerminalAction)}
+          onClick={() => openTerminalAt(isFile ? dirname(effectivePath) : effectivePath)}
+        >
+          <TerminalIcon size={14} />
+        </ActionIcon>
+      </Tooltip>
       <Tooltip label={t(messages.copyPath)}>
         <ActionIcon
           size={22}
@@ -192,15 +236,6 @@ function DetailActions({ path }: { path: string | null }) {
           onClick={() => void copyPath(effectivePath)}
         >
           <IconCopy size={13} />
-        </ActionIcon>
-      </Tooltip>
-      <Tooltip label={isFile ? t(messages.openParentInTerminal) : t(messages.openInTerminal)}>
-        <ActionIcon
-          size={22}
-          aria-label={t(messages.openInTerminalAction)}
-          onClick={() => openTerminalAt(isFile ? dirname(effectivePath) : effectivePath)}
-        >
-          <IconTerminal2 size={13} />
         </ActionIcon>
       </Tooltip>
       {isFolderTab && (
@@ -268,6 +303,9 @@ export function DetailPanel() {
 
 function DetailContent({ path }: { path: string | null }) {
   const node = useAppStore((state) => (path ? state.nodes[path] : undefined));
+  const previewReturn = useAppStore((state) => state.previewReturn);
+  const returnToFolderPreview = useAppStore((state) => state.returnToFolderPreview);
+  const openPreviewTab = useAppStore((state) => state.openPreviewTab);
   const [tab, setTab] = useState<GitTab>('overview');
   const queryClient = useQueryClient();
   const handledMissing = useRef<string | null>(null);
@@ -319,8 +357,13 @@ function DetailContent({ path }: { path: string | null }) {
   }
 
   if (node?.kind === 'file') {
+    const canReturnToFolder = previewReturn?.filePath === node.path;
+    const back = () => {
+      if (canReturnToFolder) returnToFolderPreview();
+      else openPreviewTab(dirname(node.path));
+    };
     // Keyed by path, so another tab starts on its default (rendered) view.
-    return <FileDetailPanel key={node.path} node={node} />;
+    return <FileDetailPanel key={node.path} node={node} onBack={back} />;
   }
 
   if (node && !GIT_KINDS.has(node.kind)) {

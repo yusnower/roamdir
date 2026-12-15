@@ -25,6 +25,8 @@ import { imageDataUri } from '@/lib/images';
 import { escapeHtml, highlightCode, resolveLanguageId } from '@/lib/highlight';
 import { APP_VIEWER_SCOPE } from '@/lib/viewer-theme';
 import { useCodeTheme } from '@/themes';
+import { parseMarkdownDocument } from './frontmatter';
+import { MarkdownFrontmatter } from './MarkdownFrontmatter';
 
 const messages = {
   remoteImageNotLoaded: 'markdownViewer.remoteImageNotLoaded',
@@ -308,6 +310,7 @@ export function MarkdownViewer({
   const basePath = preview?.path ?? '';
   const content = preview?.content ?? '';
   const lineCount = useMemo(() => (content ? content.split('\n').length : 0), [content]);
+  const document = useMemo(() => parseMarkdownDocument(content), [content]);
   const codeTheme = useCodeTheme();
 
   const components = useMemo<Components>(
@@ -472,14 +475,23 @@ export function MarkdownViewer({
       ) : (
         <div className="dd-markdown-scroll">
           <article className="dd-markdown">
-            <ReactMarkdown
-              remarkPlugins={[remarkGfm]}
-              rehypePlugins={[rehypeRaw, rehypeSlug, [rehypeSanitize, MARKDOWN_SCHEMA]]}
-              urlTransform={markdownUrlTransform}
-              components={components}
-            >
-              {preview.content}
-            </ReactMarkdown>
+            {document.raw !== undefined && (
+              <MarkdownFrontmatter
+                entries={document.entries}
+                raw={document.raw}
+                error={document.error}
+              />
+            )}
+            {document.body.trim() && (
+              <ReactMarkdown
+                remarkPlugins={[remarkGfm]}
+                rehypePlugins={[rehypeRaw, rehypeSlug, [rehypeSanitize, MARKDOWN_SCHEMA]]}
+                urlTransform={markdownUrlTransform}
+                components={components}
+              >
+                {document.body}
+              </ReactMarkdown>
+            )}
           </article>
           {preview.truncated && (
             <div className="dd-code-truncated">

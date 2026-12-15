@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MantineProvider } from '@mantine/core';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useEffect, type ReactNode } from 'react';
@@ -226,5 +226,46 @@ describe('MarkdownViewer', () => {
     renderViewer(preview('```ts\nconst answer = 42;\n```\n'), vi.fn(), 'zh-CN');
 
     expect(screen.getByRole('button', { name: '复制代码' })).toBeInTheDocument();
+  });
+
+  it('renders YAML front matter as a metadata card instead of Markdown body text', () => {
+    const file = preview(
+      [
+        '---',
+        'title: Release notes',
+        'date: 2026-12-15',
+        'tags: [release, markdown]',
+        'author:',
+        '  name: Ada',
+        '  role: maintainer',
+        '---',
+        '',
+        '# Heading',
+        '',
+        'Body text',
+      ].join('\n'),
+    );
+    renderViewer(file);
+
+    const metadata = screen.getByRole('region', { name: 'Metadata' });
+    expect(within(metadata).getByText('title')).toBeInTheDocument();
+    expect(within(metadata).getByText('Release notes')).toBeInTheDocument();
+    expect(within(metadata).getByText('2026-12-15')).toBeInTheDocument();
+    expect(within(metadata).getByText('release')).toBeInTheDocument();
+    expect(within(metadata).getByText('Ada')).toBeInTheDocument();
+    expect(within(metadata).getByText('maintainer')).toBeInTheDocument();
+    expect(within(metadata).queryByText('---')).toBeNull();
+    expect(screen.getByRole('heading', { name: 'Heading' })).toBeInTheDocument();
+    expect(screen.getByText('Body text')).toBeInTheDocument();
+  });
+
+  it('keeps the raw metadata visible when YAML cannot be parsed', () => {
+    const file = preview('---\ntitle: [unclosed\n---\n\n# Still rendered\n');
+    renderViewer(file);
+
+    const metadata = screen.getByRole('region', { name: 'Metadata' });
+    expect(within(metadata).getByText('Could not parse metadata')).toBeInTheDocument();
+    expect(within(metadata).getByText(/title: \[unclosed/)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Still rendered' })).toBeInTheDocument();
   });
 });

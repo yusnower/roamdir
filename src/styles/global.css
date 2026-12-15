@@ -225,6 +225,26 @@ img {
   border-color: var(--dd-accent, var(--mantine-primary-color-filled));
 }
 
+.dd-folder-search {
+  flex: 0 1 176px;
+  width: 176px;
+  min-width: 96px;
+  margin-right: 2px;
+}
+
+.dd-folder-search .mantine-Input-input {
+  min-height: 24px;
+  height: 24px;
+  font-size: 11.5px;
+  background: var(--dd-canvas);
+  border-color: var(--dd-border-soft, var(--mantine-color-default-border));
+  border-radius: 5px;
+}
+
+.dd-folder-search .mantine-Input-input:focus {
+  border-color: var(--dd-accent, var(--mantine-primary-color-filled));
+}
+
 @container app-header (max-width: 1100px) {
   .dd-header-inner {
     gap: 5px;
@@ -867,7 +887,7 @@ img {
   display: flex;
   align-items: center;
   flex: 0 0 auto;
-  height: 18px;
+  height: 100%;
   padding-left: 6px;
   border-left: 1px solid var(--dd-border-hairline);
 }
@@ -1248,6 +1268,11 @@ img {
   cursor: pointer;
 }
 
+.dd-terminal-tab-icon {
+  flex: 0 0 auto;
+  color: var(--dd-viewer-dimmed);
+}
+
 .dd-terminal-tab-title {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1273,7 +1298,7 @@ img {
 .dd-terminal-tab-close {
   flex: 0 0 auto;
   margin-right: 2px;
-  color: var(--dd-viewer-dimmed) !important;
+  color: var(--mantine-color-red-5) !important;
   opacity: 0;
   transition: opacity 120ms ease;
 }
@@ -1294,13 +1319,8 @@ img {
   color: var(--dd-viewer-dimmed);
 }
 
-.dd-terminal-tabbar .mantine-ActionIcon-root {
-  color: var(--dd-viewer-dimmed);
-}
-
 .dd-terminal-tabbar .mantine-ActionIcon-root:hover:not(:disabled) {
   background: var(--dd-viewer-hover);
-  color: var(--dd-viewer-text);
 }
 
 .dd-terminal-body {
@@ -1325,6 +1345,12 @@ img {
   min-width: 0;
   min-height: 0;
   overflow: hidden;
+  /* The interface is zoomed on <body>. xterm measures its cell on an
+     unscaled canvas, but maps mouse events with getBoundingClientRect, which
+     includes CSS zoom, so selection would drift by the scale factor. Keep
+     the terminal subtree at its natural 1:1 scale; its font size is already
+     expressed in real pixels by TerminalView. */
+  zoom: calc(1 / var(--dd-ui-scale, 1));
 }
 
 .dd-terminal-host .xterm {
@@ -2265,6 +2291,64 @@ img {
   container-type: inline-size;
 }
 
+.dd-folder-body {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+}
+
+.dd-folder-main {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  container-type: inline-size;
+}
+
+.dd-folder-preview-pane {
+  flex: 0 1 46%;
+  min-width: 260px;
+  max-width: 620px;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--dd-canvas);
+  border-left: 1px solid var(--dd-border-soft, var(--mantine-color-default-border));
+}
+
+.dd-folder-preview-pane > .dd-panel-content {
+  flex: 1 1 0;
+}
+
+.dd-folder-preview-empty {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 24px;
+  text-align: center;
+}
+
+@container (max-width: 520px) {
+  .dd-folder-body[data-split] {
+    flex-direction: column;
+  }
+
+  .dd-folder-preview-pane {
+    flex: 0 0 50%;
+    min-width: 0;
+    max-width: none;
+    border-left: 0;
+    border-top: 1px solid var(--dd-border-soft, var(--mantine-color-default-border));
+  }
+}
+
 .dd-folder-head {
   flex: 0 0 auto;
   min-height: 28px;
@@ -2939,6 +3023,149 @@ img {
 
 .dd-markdown > :last-child {
   margin-bottom: 0;
+}
+
+/* Front matter of a Markdown document, shown as a metadata card above the
+   body instead of leaking its YAML into the rendered Markdown. */
+.dd-md-frontmatter {
+  margin: 0 0 1.2em;
+  padding: 8px 10px 9px;
+  border: 1px solid var(--dd-viewer-border);
+  border-radius: 6px;
+  background: var(--dd-viewer-surface);
+}
+
+.dd-md-frontmatter-head {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-bottom: 6px;
+  color: var(--dd-viewer-dimmed);
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+}
+
+.dd-md-frontmatter-count {
+  padding: 0 4px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--dd-viewer-text) 9%, transparent);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+}
+
+.dd-md-frontmatter-error {
+  margin-left: auto;
+  color: var(--mantine-color-orange-5);
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.dd-md-frontmatter-grid {
+  display: grid;
+  grid-template-columns: minmax(60px, max-content) minmax(0, 1fr);
+  gap: 3px 12px;
+  margin: 0;
+}
+
+.dd-md-frontmatter-row {
+  display: contents;
+}
+
+.dd-md-frontmatter-grid dt {
+  margin: 0;
+  max-width: 190px;
+  overflow: hidden;
+  color: var(--dd-viewer-dimmed);
+  font-family: var(--mantine-font-family-monospace);
+  font-size: 10px;
+  line-height: 1.65;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dd-md-frontmatter-grid dd {
+  min-width: 0;
+  margin: 0;
+  color: var(--dd-viewer-text);
+  font-size: 11.5px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.dd-md-frontmatter-row[data-key='title'] dd {
+  font-size: 12.5px;
+  font-weight: 650;
+}
+
+.dd-md-meta-text {
+  white-space: pre-wrap;
+}
+
+.dd-md-meta-empty {
+  color: var(--dd-viewer-dimmed);
+}
+
+.dd-md-meta-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.dd-md-meta-chip {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--mantine-primary-color-filled) 13%, transparent);
+  font-size: 10.5px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+
+.dd-md-meta-list {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.dd-md-meta-list-item {
+  min-width: 0;
+}
+
+.dd-md-meta-object {
+  display: grid;
+  grid-template-columns: minmax(48px, max-content) minmax(0, 1fr);
+  gap: 1px 8px;
+}
+
+.dd-md-meta-object-row {
+  display: contents;
+}
+
+.dd-md-meta-sublabel {
+  color: var(--dd-viewer-dimmed);
+  font-family: var(--mantine-font-family-monospace);
+  font-size: 10px;
+  line-height: 1.65;
+  white-space: nowrap;
+}
+
+.dd-md-meta-subvalue {
+  min-width: 0;
+}
+
+.dd-md-frontmatter-raw {
+  margin: 0;
+  color: var(--dd-viewer-dimmed);
+  font-family: var(--mantine-font-family-monospace);
+  font-size: 10.5px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
 }
 
 .dd-markdown h1,

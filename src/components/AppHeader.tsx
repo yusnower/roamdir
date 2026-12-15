@@ -9,7 +9,6 @@ import {
   IconSearch,
   IconSettings,
   IconSun,
-  IconTerminal2,
   IconX,
 } from '@tabler/icons-react';
 import { useAppStore } from '@/stores/app-store';
@@ -17,6 +16,7 @@ import { DEFAULT_UI_THEME_ID, partnerThemeId, useUiTheme } from '@/themes';
 import type { FilterMode } from '@/lib/types';
 import { modKeyLabel } from '@/lib/format';
 import { useI18n, type MessageId } from '@/lib/i18n';
+import { TerminalIcon } from '@/components/TerminalIcon';
 
 const messages = {
   allPaths: 'appHeader.allPaths',
@@ -158,7 +158,7 @@ export function AppHeader({ onOpenSpotlight }: { onOpenSpotlight: () => void }) 
               onClick={toggleTerminal}
               disabled={!terminalAvailable}
             >
-              <IconTerminal2 size={15} />
+              <TerminalIcon size={15} />
             </ActionIcon>
           </Tooltip>
           <Tooltip

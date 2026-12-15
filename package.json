@@ -1,7 +1,7 @@
 {
   "name": "roamdir",
   "private": true,
-  "version": "0.0.5",
+  "version": "0.0.6",
   "type": "module",
   "description": "RoamDir — directory, Git topology, worktree and Git viewer workbench",
   "license": "MIT",
@@ -54,6 +54,7 @@
     "@xterm/addon-fit": "0.10.0",
     "@xterm/addon-web-links": "0.11.0",
     "@xterm/xterm": "5.5.0",
+    "js-yaml": "4.3.2",
     "pdfjs-dist": "4.10.38",
     "react": "19.3.1",
     "react-dom": "19.3.1",

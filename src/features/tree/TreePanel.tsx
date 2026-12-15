@@ -3,6 +3,7 @@ import {
   useCallback,
   useDeferredValue,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -23,7 +24,6 @@ import {
   IconRefresh,
   IconSearch,
   IconTarget,
-  IconTerminal2,
   IconTrash,
 } from '@tabler/icons-react';
 import { useVirtualizer } from '@tanstack/react-virtual';
@@ -35,11 +35,12 @@ import type { DirEntry, GitStatus } from '@/lib/types';
 import { useI18n, type MessageId } from '@/lib/i18n';
 import { basename, dirname, isPathInside } from '@/lib/paths';
 import { uiScaleFromSize } from '@/lib/fonts';
-import { copyPath, copyText, openFile, openWithApp, revealPath } from '@/lib/actions';
+import { copyName, copyPath, copyText, openFile, openWithApp, revealPath } from '@/lib/actions';
 import { OpenWithIcon } from '@/components/OpenWithIcon';
 import { FileManagerIcon } from '@/components/FileManagerIcon';
 import { EmptyState } from '@/components/EmptyState';
 import { KindIcon } from '@/components/KindIcon';
+import { TerminalIcon } from '@/components/TerminalIcon';
 import { RootMenu } from '@/features/roots/RootMenu';
 import { TreeRow, type TreeRowProps } from './TreeRow';
 import { buildTreeRows, type TreeRowModel as Row } from './tree-rows';
@@ -56,6 +57,8 @@ const messages = {
   copiedPaths: 'treePanel.copiedPaths',
   copyPath: 'treePanel.copyPath',
   copyPaths: 'treePanel.copyPaths',
+  copyName: 'treePanel.copyName',
+  copyNames: 'treePanel.copyNames',
   copy: 'pathActionDialog.copy',
   rename: 'treePanel.rename',
   newFolder: 'treePanel.newFolder',
@@ -209,6 +212,18 @@ export function TreePanel() {
   useEffect(() => {
     virtualizer.measure();
   }, [rowHeight, virtualizer]);
+
+  // Switching roots replaces the scroll element while the virtualizer keeps
+  // its previous offset. Without resetting it explicitly, the newly mounted
+  // list can be laid out from the old offset, leaving a blank band at the top
+  // until the next scroll or row change forces a re-measure.
+  const lastRootPath = useRef(rootPath);
+  useLayoutEffect(() => {
+    if (lastRootPath.current === rootPath) return;
+    lastRootPath.current = rootPath;
+    scrollRef.current?.scrollTo?.({ top: 0 });
+    virtualizer.scrollToOffset(0);
+  }, [rootPath, virtualizer]);
 
   const scrollToRow = useCallback(
     (index: number) => {
@@ -530,7 +545,7 @@ export function TreePanel() {
             </Menu.Item>
             <Menu.Divider />
             <Menu.Item
-              leftSection={<IconTerminal2 size={13} />}
+              leftSection={<TerminalIcon size={14} />}
               onClick={() => {
                 if (!contextMenu) return;
                 openTerminalAt(
@@ -627,6 +642,19 @@ export function TreePanel() {
               }}
             >
               {singleSelection ? t(messages.copyPath) : t(messages.copyPaths)}
+            </Menu.Item>
+            <Menu.Item
+              leftSection={<IconCopy size={13} />}
+              onClick={() => {
+                if (!contextMenu) return;
+                if (!singleSelection) {
+                  void copyName(selectedPaths.map((path) => basename(path)).join('\n'));
+                } else {
+                  void copyName(node?.name ?? basename(contextMenu.path));
+                }
+              }}
+            >
+              {singleSelection ? t(messages.copyName) : t(messages.copyNames)}
             </Menu.Item>
             {(singleSelection && node && !isRoot) || batchTargets.length > 0 ? (
               <Menu.Divider />

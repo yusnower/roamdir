@@ -27,13 +27,14 @@ import {
   IconFolderOpen,
   IconGitBranch,
   IconLayoutGrid,
+  IconLayoutSidebarRight,
   IconList,
+  IconSearch,
   IconTarget,
-  IconTerminal2,
 } from '@tabler/icons-react';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { useAppStore, type AppStoreState } from '@/stores/app-store';
-import { copyPath, openFile, revealPath } from '@/lib/actions';
+import { copyName, copyPath, openFile, revealPath } from '@/lib/actions';
 import {
   fileExtension,
   formatBytes,
@@ -51,11 +52,14 @@ import { DirtyDot, LockIcon } from '@/components/Badges';
 import { EmptyState } from '@/components/EmptyState';
 import { KindIcon } from '@/components/KindIcon';
 import { FileManagerIcon } from '@/components/FileManagerIcon';
+import { TerminalIcon } from '@/components/TerminalIcon';
+import { FileDetailPanel } from '@/features/files/FileDetailPanel';
 import { armFileDrag, continueFileDrag, disarmFileDrag } from '@/features/tree/file-drag';
 import { splitTileName } from './tile-name';
 
 const GIT_KINDS = new Set(['repository', 'worktree', 'submodule', 'bare']);
 const FOLDER_VIEW_MODE_KEY = 'dirdeck.folderViewMode';
+const FOLDER_SPLIT_PREVIEW_KEY = 'dirdeck.folderSplitPreview';
 
 type FolderViewMode = 'grid' | 'list';
 type SortField = 'name' | 'kind' | 'size' | 'modified';
@@ -94,10 +98,15 @@ const messages = {
   locateInTree: 'folderDetailPanel.locateInTree',
   reveal: 'folderDetailPanel.reveal',
   copyPath: 'folderDetailPanel.copyPath',
+  copyName: 'folderDetailPanel.copyName',
   openTerminalHere: 'folderDetailPanel.openTerminalHere',
   openTerminalParent: 'folderDetailPanel.openTerminalParent',
   viewGrid: 'folderDetailPanel.viewGrid',
   viewList: 'folderDetailPanel.viewList',
+  viewSplitPreview: 'folderDetailPanel.viewSplitPreview',
+  selectFileToPreview: 'folderDetailPanel.selectFileToPreview',
+  noMatchesTitle: 'folderDetailPanel.noMatchesTitle',
+  noMatchesDescription: 'folderDetailPanel.noMatchesDescription',
   sortBy: 'folderDetailPanel.sortBy',
   sortAscending: 'folderDetailPanel.sortAscending',
   sortDescending: 'folderDetailPanel.sortDescending',
@@ -129,6 +138,22 @@ function readFolderViewMode(): FolderViewMode {
 function writeFolderViewMode(mode: FolderViewMode): void {
   try {
     localStorage.setItem(FOLDER_VIEW_MODE_KEY, mode);
+  } catch {
+    // Persistence is optional when storage is unavailable.
+  }
+}
+
+function readSplitPreview(): boolean {
+  try {
+    return localStorage.getItem(FOLDER_SPLIT_PREVIEW_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function writeSplitPreview(enabled: boolean): void {
+  try {
+    localStorage.setItem(FOLDER_SPLIT_PREVIEW_KEY, enabled ? '1' : '0');
   } catch {
     // Persistence is optional when storage is unavailable.
   }
@@ -624,10 +649,14 @@ export function FolderDetailPanel({ tabPath }: { tabPath: string }) {
   const selectFolderEntryInTab = useAppStore((state) => state.selectFolderEntryInTab);
   const stepFolderHistoryInTab = useAppStore((state) => state.stepFolderHistoryInTab);
   const openPreviewTab = useAppStore((state) => state.openPreviewTab);
+  const openFilePreviewFromFolder = useAppStore((state) => state.openFilePreviewFromFolder);
+  const setFolderSearch = useAppStore((state) => state.setFolderSearch);
+  const searchQuery = useAppStore((state) => state.folderSearch[tabPath] ?? '');
   const locatePathInTree = useAppStore((state) => state.locatePathInTree);
   const openTerminalAt = useAppStore((state) => state.openTerminalAt);
 
   const [viewMode, setViewMode] = useState<FolderViewMode>(readFolderViewMode);
+  const [splitPreview, setSplitPreview] = useState(readSplitPreview);
   const [sort, setSort] = useState<SortState>({ field: 'name', direction: 'asc' });
   const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -639,6 +668,20 @@ export function FolderDetailPanel({ tabPath }: { tabPath: string }) {
     setViewMode(mode);
     writeFolderViewMode(mode);
   }, []);
+
+  const toggleSplitPreview = useCallback(() => {
+    setSplitPreview((previous) => {
+      const next = !previous;
+      writeSplitPreview(next);
+      return next;
+    });
+  }, []);
+
+  // Moving to another folder starts a fresh search; the query belongs to the
+  // folder it was typed in, not to the tab.
+  useEffect(() => {
+    setFolderSearch(tabPath, '');
+  }, [currentPath, setFolderSearch, tabPath]);
 
   useEffect(() => {
     if (!loaded) {
@@ -664,8 +707,12 @@ export function FolderDetailPanel({ tabPath }: { tabPath: string }) {
       }
       return kindLabel(entry.kind, locale);
     };
+    const needle = searchQuery.trim().toLocaleLowerCase(locale);
+    const visible = needle
+      ? rawEntries.filter((entry) => entry.name.toLocaleLowerCase(locale).includes(needle))
+      : rawEntries;
 
-    return [...rawEntries].sort((a, b) => {
+    return [...visible].sort((a, b) => {
       const aFile = a.kind === 'file';
       const bFile = b.kind === 'file';
       if (aFile !== bFile) return aFile ? 1 : -1;
@@ -690,7 +737,7 @@ export function FolderDetailPanel({ tabPath }: { tabPath: string }) {
       }
       return diff * dir;
     });
-  }, [rawEntries, sort, locale]);
+  }, [rawEntries, sort, locale, searchQuery]);
 
   const entryIndexByPath = useMemo(() => {
     const map = new Map<string, number>();
@@ -733,7 +780,13 @@ export function FolderDetailPanel({ tabPath }: { tabPath: string }) {
   }, [rowHeight, columns, virtualizer]);
   useLayoutEffect(() => {
     if (scrollRef.current) scrollRef.current.scrollTop = 0;
-  }, [currentPath, viewMode]);
+    // Resetting the DOM property alone can happen while the new folder is
+    // still empty, so no scroll event reaches the virtualizer and it keeps
+    // rendering from the previous folder's offset. Command the reset through
+    // the virtualizer as well so the new list starts at the top.
+    virtualizer.scrollToOffset(0);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentPath, viewMode, searchQuery, splitPreview]);
 
   useEffect(() => {
     const statuses = useAppStore.getState().statuses;
@@ -777,6 +830,11 @@ export function FolderDetailPanel({ tabPath }: { tabPath: string }) {
     () => buildBreadcrumbs(currentPath, rootPath, rootName),
     [currentPath, rootPath, rootName],
   );
+  const selectedEntry = useMemo(
+    () =>
+      selectedEntryPath ? rawEntries.find((entry) => entry.path === selectedEntryPath) : undefined,
+    [rawEntries, selectedEntryPath],
+  );
 
   const toggleSort = useCallback((field: SortField) => {
     setSort((prev) =>
@@ -815,9 +873,9 @@ export function FolderDetailPanel({ tabPath }: { tabPath: string }) {
 
   const handlePreviewFile = useCallback(
     (entry: DirEntry) => {
-      openPreviewTab(entry.path);
+      openFilePreviewFromFolder(tabPath, entry.path);
     },
-    [openPreviewTab],
+    [openFilePreviewFromFolder, tabPath],
   );
 
   const handleContextMenu = useCallback(
@@ -1162,6 +1220,17 @@ export function FolderDetailPanel({ tabPath }: { tabPath: string }) {
               </ActionIcon>
             </Tooltip>
           </Group>
+          <Tooltip label={t(messages.viewSplitPreview)}>
+            <ActionIcon
+              size={22}
+              variant={splitPreview ? 'light' : 'subtle'}
+              aria-label={t(messages.viewSplitPreview)}
+              aria-pressed={splitPreview}
+              onClick={toggleSplitPreview}
+            >
+              <IconLayoutSidebarRight size={13} />
+            </ActionIcon>
+          </Tooltip>
         </Group>
       </div>
 
@@ -1180,159 +1249,199 @@ export function FolderDetailPanel({ tabPath }: { tabPath: string }) {
         </Alert>
       )}
 
-      {viewMode === 'list' && (
-        <div className="dd-folder-columns">
-          <div className="dd-folder-cell-name">
-            <button type="button" className="dd-folder-col-btn" onClick={() => toggleSort('name')}>
-              <span>{t(messages.columnName)}</span>
-              {renderSortIcon('name')}
-            </button>
-          </div>
-          <div className="dd-folder-cell-kind">
-            <button type="button" className="dd-folder-col-btn" onClick={() => toggleSort('kind')}>
-              <span>{t(messages.columnKind)}</span>
-              {renderSortIcon('kind')}
-            </button>
-          </div>
-          <div className="dd-folder-cell-size">
-            <button type="button" className="dd-folder-col-btn" onClick={() => toggleSort('size')}>
-              <span>{t(messages.columnSize)}</span>
-              {renderSortIcon('size')}
-            </button>
-          </div>
-          <div className="dd-folder-cell-modified">
-            <button
-              type="button"
-              className="dd-folder-col-btn"
-              onClick={() => toggleSort('modified')}
-            >
-              <span>{t(messages.columnModified)}</span>
-              {renderSortIcon('modified')}
-            </button>
-          </div>
-        </div>
-      )}
-
-      {isLoading && !loaded ? (
-        <div className="dd-empty">
-          <Loader size="sm" color="indigo" />
-          <Text size="xs" c="dimmed">
-            {t(messages.readingFolder)}
-          </Text>
-        </div>
-      ) : loaded && entries.length === 0 ? (
-        <div className="dd-folder-empty-drop" data-dirdeck-drop-path={currentPath}>
-          <EmptyState
-            icon={<IconFolderOpen size={24} />}
-            title={t(messages.emptyTitle)}
-            description={t(messages.emptyDescription)}
-          />
-        </div>
-      ) : viewMode === 'grid' ? (
-        <div
-          ref={scrollRef}
-          className="dd-folder-grid-scroll"
-          data-dirdeck-drop-path={currentPath}
-          tabIndex={0}
-          role="listbox"
-          aria-label={t(messages.entriesLabel)}
-          aria-activedescendant={activeOptionId}
-          onKeyDown={handleKeyDown}
-          onClick={(event) => {
-            if (
-              event.target === event.currentTarget ||
-              (event.target instanceof HTMLElement &&
-                event.target.matches('.dd-folder-grid, .dd-folder-grid-line'))
-            ) {
-              selectFolderEntryInTab(tabPath, null);
-            }
-          }}
-        >
-          <div
-            ref={gridRef}
-            className="dd-folder-grid"
-            style={{ height: virtualizer.getTotalSize() }}
-            data-density={prefs?.density === 'comfortable' ? 'comfortable' : undefined}
-          >
-            {visibleRows.map((row) => (
-              <div
-                key={row.key}
-                className="dd-folder-grid-line"
-                ref={virtualizer.measureElement}
-                data-index={row.index}
-                style={{ transform: `translateY(${row.start}px)` }}
-              >
-                {entries
-                  .slice(row.index * columns, (row.index + 1) * columns)
-                  .map((entry, offset) => (
-                    <ConnectedFolderTile
-                      key={entry.path}
-                      entry={entry}
-                      selected={selectedEntryPath === entry.path}
-                      optionId={optionIdForIndex(row.index * columns + offset)}
-                      onSelect={handleSelectEntry}
-                      onActivate={handleActivateEntry}
-                      onInspectRepo={handleInspectRepo}
-                      onPreviewFile={handlePreviewFile}
-                      onContextMenu={handleContextMenu}
-                    />
-                  ))}
-              </div>
-            ))}
-          </div>
-        </div>
-      ) : (
-        <div
-          ref={scrollRef}
-          className="dd-folder-scroll"
-          data-dirdeck-drop-path={currentPath}
-          tabIndex={0}
-          role="listbox"
-          aria-label={t(messages.entriesLabel)}
-          aria-activedescendant={activeOptionId}
-          onKeyDown={handleKeyDown}
-          onClick={(event) => {
-            if (
-              event.target === event.currentTarget ||
-              (event.target instanceof HTMLElement &&
-                event.target.classList.contains('dd-folder-inner'))
-            ) {
-              selectFolderEntryInTab(tabPath, null);
-            }
-          }}
-        >
-          <div className="dd-folder-inner" style={{ height: virtualizer.getTotalSize() }}>
-            {visibleRows.map((virtualRow) => {
-              const entry = entries[virtualRow.index];
-              if (!entry) return null;
-              return (
-                <div
-                  key={virtualRow.key}
-                  style={{
-                    position: 'absolute',
-                    top: 0,
-                    left: 0,
-                    width: '100%',
-                    height: virtualRow.size,
-                    transform: `translateY(${virtualRow.start}px)`,
-                  }}
+      <div className="dd-folder-body" data-split={splitPreview || undefined}>
+        <div className="dd-folder-main">
+          {viewMode === 'list' && (
+            <div className="dd-folder-columns">
+              <div className="dd-folder-cell-name">
+                <button
+                  type="button"
+                  className="dd-folder-col-btn"
+                  onClick={() => toggleSort('name')}
                 >
-                  <ConnectedFolderRow
-                    entry={entry}
-                    selected={selectedEntryPath === entry.path}
-                    optionId={optionIdForIndex(virtualRow.index)}
-                    onSelect={handleSelectEntry}
-                    onActivate={handleActivateEntry}
-                    onInspectRepo={handleInspectRepo}
-                    onPreviewFile={handlePreviewFile}
-                    onContextMenu={handleContextMenu}
-                  />
-                </div>
-              );
-            })}
-          </div>
+                  <span>{t(messages.columnName)}</span>
+                  {renderSortIcon('name')}
+                </button>
+              </div>
+              <div className="dd-folder-cell-kind">
+                <button
+                  type="button"
+                  className="dd-folder-col-btn"
+                  onClick={() => toggleSort('kind')}
+                >
+                  <span>{t(messages.columnKind)}</span>
+                  {renderSortIcon('kind')}
+                </button>
+              </div>
+              <div className="dd-folder-cell-size">
+                <button
+                  type="button"
+                  className="dd-folder-col-btn"
+                  onClick={() => toggleSort('size')}
+                >
+                  <span>{t(messages.columnSize)}</span>
+                  {renderSortIcon('size')}
+                </button>
+              </div>
+              <div className="dd-folder-cell-modified">
+                <button
+                  type="button"
+                  className="dd-folder-col-btn"
+                  onClick={() => toggleSort('modified')}
+                >
+                  <span>{t(messages.columnModified)}</span>
+                  {renderSortIcon('modified')}
+                </button>
+              </div>
+            </div>
+          )}
+
+          {isLoading && !loaded ? (
+            <div className="dd-empty">
+              <Loader size="sm" color="indigo" />
+              <Text size="xs" c="dimmed">
+                {t(messages.readingFolder)}
+              </Text>
+            </div>
+          ) : loaded && entries.length === 0 ? (
+            rawEntries.length === 0 ? (
+              <div className="dd-folder-empty-drop" data-dirdeck-drop-path={currentPath}>
+                <EmptyState
+                  icon={<IconFolderOpen size={24} />}
+                  title={t(messages.emptyTitle)}
+                  description={t(messages.emptyDescription)}
+                />
+              </div>
+            ) : (
+              <div className="dd-folder-empty-drop">
+                <EmptyState
+                  icon={<IconSearch size={24} />}
+                  title={t(messages.noMatchesTitle)}
+                  description={t(messages.noMatchesDescription, { query: searchQuery.trim() })}
+                />
+              </div>
+            )
+          ) : viewMode === 'grid' ? (
+            <div
+              ref={scrollRef}
+              className="dd-folder-grid-scroll"
+              data-dirdeck-drop-path={currentPath}
+              tabIndex={0}
+              role="listbox"
+              aria-label={t(messages.entriesLabel)}
+              aria-activedescendant={activeOptionId}
+              onKeyDown={handleKeyDown}
+              onClick={(event) => {
+                if (
+                  event.target === event.currentTarget ||
+                  (event.target instanceof HTMLElement &&
+                    event.target.matches('.dd-folder-grid, .dd-folder-grid-line'))
+                ) {
+                  selectFolderEntryInTab(tabPath, null);
+                }
+              }}
+            >
+              <div
+                ref={gridRef}
+                className="dd-folder-grid"
+                style={{ height: virtualizer.getTotalSize() }}
+                data-density={prefs?.density === 'comfortable' ? 'comfortable' : undefined}
+              >
+                {visibleRows.map((row) => (
+                  <div
+                    key={row.key}
+                    className="dd-folder-grid-line"
+                    ref={virtualizer.measureElement}
+                    data-index={row.index}
+                    style={{ transform: `translateY(${row.start}px)` }}
+                  >
+                    {entries
+                      .slice(row.index * columns, (row.index + 1) * columns)
+                      .map((entry, offset) => (
+                        <ConnectedFolderTile
+                          key={entry.path}
+                          entry={entry}
+                          selected={selectedEntryPath === entry.path}
+                          optionId={optionIdForIndex(row.index * columns + offset)}
+                          onSelect={handleSelectEntry}
+                          onActivate={handleActivateEntry}
+                          onInspectRepo={handleInspectRepo}
+                          onPreviewFile={handlePreviewFile}
+                          onContextMenu={handleContextMenu}
+                        />
+                      ))}
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <div
+              ref={scrollRef}
+              className="dd-folder-scroll"
+              data-dirdeck-drop-path={currentPath}
+              tabIndex={0}
+              role="listbox"
+              aria-label={t(messages.entriesLabel)}
+              aria-activedescendant={activeOptionId}
+              onKeyDown={handleKeyDown}
+              onClick={(event) => {
+                if (
+                  event.target === event.currentTarget ||
+                  (event.target instanceof HTMLElement &&
+                    event.target.classList.contains('dd-folder-inner'))
+                ) {
+                  selectFolderEntryInTab(tabPath, null);
+                }
+              }}
+            >
+              <div className="dd-folder-inner" style={{ height: virtualizer.getTotalSize() }}>
+                {visibleRows.map((virtualRow) => {
+                  const entry = entries[virtualRow.index];
+                  if (!entry) return null;
+                  return (
+                    <div
+                      key={virtualRow.key}
+                      style={{
+                        position: 'absolute',
+                        top: 0,
+                        left: 0,
+                        width: '100%',
+                        height: virtualRow.size,
+                        transform: `translateY(${virtualRow.start}px)`,
+                      }}
+                    >
+                      <ConnectedFolderRow
+                        entry={entry}
+                        selected={selectedEntryPath === entry.path}
+                        optionId={optionIdForIndex(virtualRow.index)}
+                        onSelect={handleSelectEntry}
+                        onActivate={handleActivateEntry}
+                        onInspectRepo={handleInspectRepo}
+                        onPreviewFile={handlePreviewFile}
+                        onContextMenu={handleContextMenu}
+                      />
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
         </div>
-      )}
+        {splitPreview && (
+          <aside className="dd-folder-preview-pane" aria-label={t(messages.previewFile)}>
+            {selectedEntry?.kind === 'file' ? (
+              <FileDetailPanel key={selectedEntry.path} node={selectedEntry} embedded />
+            ) : (
+              <div className="dd-folder-preview-empty">
+                <IconEye size={22} color="var(--mantine-color-dimmed)" />
+                <Text size="xs" c="dimmed">
+                  {t(messages.selectFileToPreview)}
+                </Text>
+              </div>
+            )}
+          </aside>
+        )}
+      </div>
 
       <Menu
         opened={Boolean(contextMenu) && Boolean(contextEntry)}
@@ -1368,7 +1477,7 @@ export function FolderDetailPanel({ tabPath }: { tabPath: string }) {
                 <>
                   <Menu.Item
                     leftSection={<IconEye size={13} />}
-                    onClick={() => openPreviewTab(contextEntry.path)}
+                    onClick={() => openFilePreviewFromFolder(tabPath, contextEntry.path)}
                   >
                     {t(messages.previewFile)}
                   </Menu.Item>
@@ -1415,13 +1524,7 @@ export function FolderDetailPanel({ tabPath }: { tabPath: string }) {
                 {t(messages.reveal)}
               </Menu.Item>
               <Menu.Item
-                leftSection={<IconCopy size={13} />}
-                onClick={() => void copyPath(contextEntry.path)}
-              >
-                {t(messages.copyPath)}
-              </Menu.Item>
-              <Menu.Item
-                leftSection={<IconTerminal2 size={13} />}
+                leftSection={<TerminalIcon size={14} />}
                 onClick={() =>
                   openTerminalAt(
                     contextEntry.kind === 'file' ? dirname(contextEntry.path) : contextEntry.path,
@@ -1431,6 +1534,18 @@ export function FolderDetailPanel({ tabPath }: { tabPath: string }) {
                 {contextEntry.kind === 'file'
                   ? t(messages.openTerminalParent)
                   : t(messages.openTerminalHere)}
+              </Menu.Item>
+              <Menu.Item
+                leftSection={<IconCopy size={13} />}
+                onClick={() => void copyPath(contextEntry.path)}
+              >
+                {t(messages.copyPath)}
+              </Menu.Item>
+              <Menu.Item
+                leftSection={<IconCopy size={13} />}
+                onClick={() => void copyName(contextEntry.name)}
+              >
+                {t(messages.copyName)}
               </Menu.Item>
             </>
           )}

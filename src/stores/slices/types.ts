@@ -75,14 +75,34 @@ export interface StatusSlice {
   refreshStatuses: (paths?: string[]) => Promise<void>;
 }
 
+/**
+ * A file preview that was opened from a folder page, together with the folder
+ * state that the back button restores.
+ */
+export interface PreviewReturnState {
+  folderPath: string;
+  filePath: string;
+  folderView: FolderViewState;
+}
+
 export interface PreviewSlice {
   /** The tabs of the right-hand panel. */
   previewTabs: PreviewTabState;
   /** Per-tab independent folder navigation state. */
   folderViews: Record<string, FolderViewState>;
+  /** Folder-local search queries, keyed by the folder tab's root path. */
+  folderSearch: Record<string, string>;
+  /** Where the active file preview can go back to, when it came from a folder. */
+  previewReturn: PreviewReturnState | null;
 
   /** Open a path: it takes the preview slot unless it is already pinned. */
   openPreviewTab: (path: string) => void;
+  /** Preview a file from inside a folder page while remembering that folder. */
+  openFilePreviewFromFolder: (tabPath: string, filePath: string) => void;
+  /** Go back from a file preview to the folder page that opened it. */
+  returnToFolderPreview: () => void;
+  /** Filter the entries of one folder tab. */
+  setFolderSearch: (tabPath: string, query: string) => void;
   /** Pin a tab so it survives the selection moving on, or unpin it. */
   togglePreviewTabPin: (path: string) => void;
   /** Close a tab. */

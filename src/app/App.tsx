@@ -14,7 +14,6 @@ import {
   IconPlus,
   IconRefresh,
   IconSettings,
-  IconTerminal2,
   IconLayoutSidebarRight,
 } from '@tabler/icons-react';
 import { isTauri } from '@tauri-apps/api/core';
@@ -40,6 +39,7 @@ import { refreshThemes, useCodeTheme, useUiTheme } from '@/themes';
 import { AppHeader } from '@/components/AppHeader';
 import { StatusBar } from '@/components/StatusBar';
 import { EmptyState } from '@/components/EmptyState';
+import { TerminalIcon } from '@/components/TerminalIcon';
 import { Workspace } from './Workspace';
 import { FileDragController } from '@/features/tree/file-drag';
 const SettingsPage = lazy(() =>
@@ -132,6 +132,22 @@ function AppView() {
   useEffect(() => {
     setColorScheme(uiTheme.type);
   }, [uiTheme.type, setColorScheme]);
+
+  // The native title bar follows the same scheme as the interface theme, so the
+  // window chrome does not keep the system or wallpaper colour next to the app.
+  useEffect(() => {
+    if (!isTauri()) return;
+    let cancelled = false;
+    void import('@tauri-apps/api/window')
+      .then(({ getCurrentWindow }) => {
+        if (cancelled) return undefined;
+        return getCurrentWindow().setTheme(uiTheme.type);
+      })
+      .catch((error) => console.warn('the window theme is unavailable', error));
+    return () => {
+      cancelled = true;
+    };
+  }, [uiTheme.type]);
 
   // Coalesce watcher bursts with bounded latency, even during continuous writes.
   useEffect(() => {
@@ -312,7 +328,7 @@ function AppView() {
         group: t(messages.commandsGroup),
         label: t(messages.toggleTerminalCommand),
         description: activeRootId ? t(messages.terminalDescription) : t(messages.addRootFirst),
-        leftSection: <IconTerminal2 size={15} />,
+        leftSection: <TerminalIcon size={15} />,
         onClick: () => {
           if (activeRootId) toggleTerminal();
         },
@@ -341,7 +357,7 @@ function AppView() {
           group: t(messages.selectedGroup),
           label: t(messages.terminalSelected),
           description: selectedPath,
-          leftSection: <IconTerminal2 size={15} />,
+          leftSection: <TerminalIcon size={15} />,
           onClick: () => {
             const node = nodes[selectedPath];
             openTerminalAt(node?.kind === 'file' ? dirname(selectedPath) : selectedPath);
@@ -352,7 +368,7 @@ function AppView() {
           group: t(messages.selectedGroup),
           label: t(messages.systemTerminalSelected),
           description: selectedPath,
-          leftSection: <IconTerminal2 size={15} />,
+          leftSection: <TerminalIcon size={15} />,
           onClick: () => void openInTerminal(selectedPath),
         },
         {

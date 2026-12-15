@@ -9,7 +9,7 @@ import {
   type Dispatch,
 } from 'react';
 import { ActionIcon, Alert, Group, Loader, Text, Tooltip } from '@mantine/core';
-import { IconAlertCircle, IconPlus, IconTerminal2, IconX } from '@tabler/icons-react';
+import { IconAlertCircle, IconPlus, IconX } from '@tabler/icons-react';
 import { listen } from '@tauri-apps/api/event';
 import { useAppStore } from '@/stores/app-store';
 import { useI18n } from '@/lib/i18n';
@@ -17,6 +17,7 @@ import { errorMessage } from '@/lib/ipc';
 import { dirname } from '@/lib/paths';
 import type { TerminalExitEvent, TerminalOutputEvent } from '@/lib/types';
 import { codeViewerScope } from '@/lib/viewer-theme';
+import { TerminalIcon } from '@/components/TerminalIcon';
 import { TerminalView, type RegisterTerminal, type TerminalHandlers } from './TerminalView';
 import {
   EMPTY_TERMINAL_WORKSPACE,
@@ -261,7 +262,7 @@ export function TerminalPanel({ visible = true }: { visible?: boolean }) {
                     title={tab.cwd}
                     onClick={() => dispatch({ type: 'select', id: tab.id })}
                   >
-                    <IconTerminal2 size={11} />
+                    <TerminalIcon size={12} className="dd-terminal-tab-icon" />
                     <span className="dd-terminal-tab-title">{tab.title}</span>
                     {tab.state !== 'running' && (
                       <span className="dd-terminal-tab-state">
@@ -336,7 +337,7 @@ export function TerminalPanel({ visible = true }: { visible?: boolean }) {
           </div>
         ) : workspace.tabs.length === 0 ? (
           <div className="dd-terminal-empty">
-            <IconTerminal2 size={22} color="var(--mantine-color-dimmed)" />
+            <TerminalIcon size={22} color="var(--mantine-color-dimmed)" />
             <Text size="xs" c="dimmed" ta="center">
               {currentCwd ? t(messages.openTerminalHint) : t(messages.addRootHint)}
             </Text>
