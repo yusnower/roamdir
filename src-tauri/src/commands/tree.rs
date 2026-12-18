@@ -211,7 +211,7 @@ fn windows_drag_feedback(
     session_id: u64,
 ) -> Option<Box<dyn Fn(drag::CursorPosition)>> {
     use std::cell::Cell;
-    use windows_core::HSTRING;
+    use webview2_com::CoTaskMemPWSTR;
     use windows_sys::Win32::{Foundation::POINT, Graphics::Gdi::ScreenToClient};
     let controller = native.controller();
     let core = unsafe { controller.CoreWebView2().ok()? };
@@ -248,7 +248,8 @@ fn windows_drag_feedback(
             "roamdirDragFeedback": session_id,
             "position": coords.map(|(x, y)| serde_json::json!({ "x": x, "y": y })),
         });
-        let _ = unsafe { core.PostWebMessageAsJson(&HSTRING::from(message.to_string())) };
+        let json = CoTaskMemPWSTR::from(message.to_string().as_str());
+        let _ = unsafe { core.PostWebMessageAsJson(*json.as_ref().as_pcwstr()) };
     }))
 }
 

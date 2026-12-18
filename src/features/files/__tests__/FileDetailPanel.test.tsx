@@ -230,6 +230,8 @@ describe('FileDetailPanel', () => {
   });
 
   it('renders Markdown and toggles between the rendered and source views', async () => {
+    // Load the real lazy module before the DOM query timeout starts on cold CI workers.
+    await import('@/features/files/MarkdownViewer');
     ipcMock.readFilePreview.mockResolvedValue({
       path: markdownNode.path,
       content: '# Hello\n',

@@ -392,18 +392,18 @@ describe('terminal input diagnostics', () => {
     fireEvent.click(toggle);
     await waitFor(() => {
       expect(ipcMock.setTerminalDiagnostics).toHaveBeenCalledWith(true);
+      expect(toggle).toBeChecked();
     });
     expect(diagnosticsMock.setEnabled).toHaveBeenCalledWith(true);
     expect(diagnosticsMock.enabled()).toBe(true);
-    expect(toggle).toBeChecked();
     expect(screen.getByText(/passwords or other sensitive text/)).toBeInTheDocument();
 
     fireEvent.click(toggle);
     await waitFor(() => {
       expect(ipcMock.setTerminalDiagnostics).toHaveBeenCalledWith(false);
+      expect(toggle).not.toBeChecked();
     });
     expect(diagnosticsMock.enabled()).toBe(false);
-    expect(toggle).not.toBeChecked();
   });
 
   it('copies event metadata without terminal input or free-form details', async () => {
