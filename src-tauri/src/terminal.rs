@@ -1255,14 +1255,33 @@ mod tests {
         #[cfg(windows)]
         let mut command = CommandBuilder::new("cmd.exe");
         #[cfg(windows)]
-        command.args(["/C", "echo dirdeck"]);
+        command.args(["/D", "/C", "echo", "dirdeck"]);
 
         let mut child = pair.slave.spawn_command(command).expect("spawn the shell");
         drop(pair.slave);
         let mut reader = pair.master.try_clone_reader().expect("clone the reader");
-        let mut output = Vec::new();
-        reader.read_to_end(&mut output).expect("read the pty");
+        // ConPTY keeps the output pipe open until the master is dropped.
+        // Drain it concurrently so the shell and console can both exit.
+        let (tx, rx) = mpsc::channel();
+        std::thread::spawn(move || {
+            let mut output = Vec::new();
+            reader.read_to_end(&mut output).expect("read the pty");
+            tx.send(output).unwrap();
+        });
+        // portable-pty requests the terminal's initial cursor position.
+        #[cfg(windows)]
+        let mut input = pair.master.take_writer().expect("take the pty writer");
+        #[cfg(windows)]
+        input
+            .write_all(b"\x1b[1;1R")
+            .expect("report cursor position");
         let status = child.wait().expect("wait for the command");
+        #[cfg(windows)]
+        drop(input);
+        drop(pair.master);
+        let output = rx
+            .recv_timeout(Duration::from_secs(10))
+            .expect("drain the pty");
         assert!(status.success());
         assert!(
             String::from_utf8_lossy(&output).contains("dirdeck"),
