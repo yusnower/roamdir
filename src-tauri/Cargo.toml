@@ -54,7 +54,7 @@ objc2-web-kit = { version = "0.3", default-features = false, features = ["WKWebV
 [target.'cfg(windows)'.dependencies]
 windows-core = "0.62"
 winreg = "0.56"
-windows-sys = { version = "0.61", features = ["Win32_Graphics_Gdi", "Win32_Storage_FileSystem", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
+windows-sys = { version = "0.101", features = ["Win32_Graphics_Gdi", "Win32_Storage_FileSystem", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
 
 [profile.release]
 codegen-units = 1
